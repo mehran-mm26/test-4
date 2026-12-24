@@ -1,7 +1,7 @@
 /* بازی را روی گوشی نگه می‌دارد تا بدون اینترنت هم باز شود.
    نسخه ذخیره‌شده فوراً نمایش داده می‌شود و اگر اینترنت باشد،
    نسخه تازه در پس‌زمینه گرفته و در باز شدن بعدی استفاده می‌شود. */
-const PREFIX = 'pantomime-', CACHE = PREFIX + 'v1', PAGE = './';
+const PREFIX = 'pantomime-', CACHE = PREFIX + 'v1', PAGE = 'index.html';
 const FILES = [PAGE, 'Vazirmatn.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const BASE = new URL('./', self.location).pathname;
 
@@ -17,7 +17,7 @@ function fileOf(request) {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return null;
   const name = url.pathname.slice(BASE.length);
-  return name === '' || name === 'index.html' ? PAGE : FILES.includes(name) ? name : null;
+  return name === '' ? PAGE : FILES.includes(name) ? name : null;
 }
 
 self.addEventListener('install', e => e.waitUntil(Promise.all(FILES.map(refresh)).then(() => self.skipWaiting())));
