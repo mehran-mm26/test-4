@@ -321,7 +321,8 @@ const CATS = [
  'بله‌برون|جهیزیه بردن|سفره افطار|عید فطر|نذری دادن|ولنتاین|هالووین|جشن مهرگان|جشن سده|سمنوپزان|لحظه تحویل سال|رونمایی کتاب|فرش قرمز|افتتاحیه المپیک|قیچی کردن روبان|مراسم اسکار|جشن سیسمونی|جشن دندانی|گودبای پارتی|بالماسکه',
  'مهریه|چانه زدن سر شیربها|عروس رفته گل بچیند|زیرلفظی گرفتن|پاگشا کردن|ساقدوش|شاهد عقد|آشتی‌کنان|گلاب‌گیری کاشان|قالی‌شویان|جشن تیرگان|شاهنامه‌خوانی یلدا|مهمان ناخوانده|سخنرانی برنده جایزه|یک دقیقه سکوت|پرده‌برداری از مجسمه|کلنگ‌زنی پروژه|رژه نظامی|سال کبیسه|گلریزان']
 ];
-const LEVELS = ['ترکیبی','آسان','متوسط','سخت','خیلی سخت'], POINTS = [0,1,2,3,6], TIMES = [30,60,90,120,180], MAX_ROUNDS = 20;
+/* POINTS امتیاز اجراکننده است و GUESS امتیاز حدس‌زننده، به ترتیب LEVELS */
+const LEVELS = ['ترکیبی','آسان','متوسط','سخت','خیلی سخت'], POINTS = [0,1,2,3,6], GUESS = [0,0,1,2,3], TIMES = [30,60,90,120,180], MAX_ROUNDS = 20;
 const WORDS = CATS.flatMap(([c,,...lv]) => lv.flatMap((s,i) => s.split('|').map(w => ({w,c,l:i+1}))));
 const catName = id => (CATS.find(c => c[0] === id) || ['',''])[1];
 
@@ -389,7 +390,7 @@ function draw(cat, level) {
 }
 const table = () => [0,1,2].map(i => {
   const L = S.game.log, won = L.filter(t => t.g !== null);
-  return {i, pts: won.reduce((s,t) => s + (t.a === i || t.g === i ? POINTS[t.l] : 0), 0),
+  return {i, pts: won.reduce((s,t) => s + (t.a === i ? POINTS[t.l] : t.g === i ? GUESS[t.l] : 0), 0),
     acts: won.filter(t => t.a === i).length, tried: L.filter(t => t.a === i).length, hits: won.filter(t => t.g === i).length};
 });
 const left = () => { const t = S.game.timer; return Math.max(0, t.end ? t.end - Date.now() : t.left) };
@@ -461,7 +462,8 @@ ${arm('M88 182Q48 196 38 118')}${arm('M172 182Q212 196 222 118')}
 const app = document.getElementById('app'), menu = document.getElementById('menu');
 const $ = id => document.getElementById(id);
 const bar = () => `<div class="bar"><span>دور ${fa(Math.floor(S.game.log.length / 3) + 1)} از ${fa(S.set.rounds)}</span><button data-act="menu">توقف و منو</button></div>`;
-const both = t => `${N(t.a)} و ${N(t.g)} هر کدام ${fa(POINTS[t.l])} امتیاز گرفتند`;
+const both = t => GUESS[t.l] ? `${N(t.a)} ${fa(POINTS[t.l])} امتیاز و ${N(t.g)} ${fa(GUESS[t.l])} امتیاز گرفت`
+  : `${N(t.a)} ${fa(POINTS[t.l])} امتیاز گرفت. ${N(t.g)} درست حدس زد، ولی حدس کلمه آسان امتیاز ندارد`;
 /* نوبتی که وقتش تمام شده بسته است و اصلاح ندارد */
 const canUndo = () => !S.game.word && S.game.log.at(-1)?.left > 0;
 const undoBtn = `<button class="quiet" data-act="undo">اشتباه ثبت شد؟ برگرد و اصلاح کن</button>`;
@@ -487,8 +489,9 @@ ${CATS.map(([c, n]) => `<label><input type="checkbox" name="cat" id="cat-${c}" v
 <p class="hint seen" id="seen" hidden></p>
 <details><summary>قوانین بازی</summary><ul>
 <li>هر دور سه نوبت دارد. در هر نوبت یک نفر موضوع و سختی را انتخاب می‌کند و کلمه را بدون حرف زدن اجرا می‌کند.</li>
-<li>دو نفر دیگر حدس می‌زنند. با حدس درست، اجراکننده و حدس‌زننده هر دو امتیاز کلمه را می‌گیرند.</li>
-<li>کلمه آسان ۱، متوسط ۲، سخت ۳ و خیلی سخت ۶ امتیاز دارد.</li>
+<li>دو نفر دیگر حدس می‌زنند. با حدس درست، اجراکننده امتیاز کامل کلمه را می‌گیرد و حدس‌زننده امتیاز کمتری.</li>
+<li>امتیاز اجراکننده: ${[1,2,3,4].map(l => `${LEVELS[l]} ${fa(POINTS[l])}`).join('، ')}.</li>
+<li>امتیاز حدس‌زننده: ${[1,2,3,4].map(l => `${LEVELS[l]} ${fa(GUESS[l])}`).join('، ')}.</li>
 <li>در هر نوبت فقط یک بار می‌شود کلمه را عوض کرد.</li>
 <li>کلمه‌ای که یک بار آمده، در بازی‌های بعدی هم تکرار نمی‌شود.</li>
 <li>اگر وقت تمام شود یا کسی حدس نزند، هیچ‌کس امتیاز نمی‌گیرد.</li></ul></details>
@@ -533,7 +536,7 @@ end: () => { const T = table().sort((x, y) => y.pts - x.pts), top = T[0].pts, W 
 <div><table><thead><tr><th>بازیکن</th><th>امتیاز</th><th>اجرای موفق</th><th>حدس صحیح</th></tr></thead><tbody>
 ${T.map(r => `<tr><td class="p${r.i}"><i></i>${N(r.i)}</td><td class="pts">${fa(r.pts)}</td><td>${fa(r.acts)} از ${fa(r.tried)}</td><td>${fa(r.hits)}</td></tr>`).join('')}</tbody></table>
 ${canUndo() ? undoBtn : ''}
-<details><summary>کلمه‌های این بازی</summary><ul class="log">${g.log.map(t => `<li><b>${esc(t.w)}</b><span>اجرا: ${N(t.a)}. ${t.g === null ? 'کسی حدس نزد.' : `حدس: ${N(t.g)}، ${fa(POINTS[t.l])} امتیاز.`}</span></li>`).join('')}</ul></details></div>
+<details><summary>کلمه‌های این بازی</summary><ul class="log">${g.log.map(t => `<li><b>${esc(t.w)}</b><span>${t.g === null ? `اجرا: ${N(t.a)}. کسی حدس نزد.` : `اجرا: ${N(t.a)}، ${fa(POINTS[t.l])} امتیاز. حدس: ${N(t.g)}، ${fa(GUESS[t.l])} امتیاز.`}</span></li>`).join('')}</ul></details></div>
 <div class="done"><button class="big" data-act="again">بازی دوباره با همین تنظیمات</button><button data-act="setup">تغییر بازیکنان و تنظیمات</button></div>` }
 };
 
