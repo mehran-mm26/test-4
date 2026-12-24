@@ -68,6 +68,7 @@ legend{padding:0;font-size:20px;font-weight:800;margin-bottom:8px}
 .choose .opts label{min-height:50px;padding:3px;line-height:1.3}
 .opts label:has(:disabled){opacity:.35}
 .hint{font-size:15px;color:var(--mute);margin-bottom:10px}
+.try{min-height:44px;margin-top:6px;font-size:15px}
 .seen{margin:14px 0 0}
 .seen button{min-height:44px;font-size:15px;color:var(--ink)}
 .opts small{font-size:13px;font-weight:500;opacity:.85}
@@ -393,17 +394,43 @@ const table = () => [0,1,2].map(i => {
 });
 const left = () => { const t = S.game.timer; return Math.max(0, t.end ? t.end - Date.now() : t.left) };
 const running = () => S.phase === 'play' && !!S.game.timer.end && left() > 0;
-const pause = () => { S.game.timer = {left:left(), end:null} };
-const resume = () => { const l = left(); if (l > 0) S.game.timer = {left:l, end:Date.now() + l} };
+const pause = () => { S.game.timer = {left:left(), end:null}; track.pause() };
+const resume = () => { const l = left(); if (l > 0) { S.game.timer = {left:l, end:Date.now() + l}; playTrack() } };
 const newGame = () => { S.game = {log:[], used:[], word:null, pick:null, swapped:false, timer:{left:0, end:null}}; go('handoff') };
 
 /* ---------- صدا و روشن ماندن صفحه ---------- */
 let ac, wl;
-const unlock = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}) } catch {} };
+const unlock = () => { if (running() && track.paused) playTrack(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}) } catch {} };
 const beep = (...notes) => { if (!S.sound || ac?.state !== 'running') return;
   for (const [f, at, len] of notes) { const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + at;
     o.frequency.value = f; o.type = 'triangle'; v.gain.setValueAtTime(.5, t); v.gain.exponentialRampToValueAtTime(.001, t + len);
     o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len) } };
+/* صدای تایمر یک قطعه صوتی به طول کل نوبت است: سکوت، بیپ‌بیپ پنج ثانیه آخر و بوق پایان.
+   پخش آن با لمس «شروع» آغاز می‌شود، چون آیفون صدایی را که بعداً و بدون لمس شروع شود ممکن است پخش نکند. */
+const RATE = 8000, WARN = 5, track = new Audio(), demo = new Audio();
+let trackFor = 0;
+function makeTrack(secs) {
+  const n = Math.round((secs + 1.5) * RATE), v = new DataView(new ArrayBuffer(44 + n * 2));
+  const text = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt()));
+  text(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, 'data'); v.setUint32(40, n * 2, true);
+  const tone = (at, len, hz) => { const from = Math.round(at * RATE), m = Math.round(len * RATE);
+    for (let i = 0; i < m; i++) { const t = i / RATE, edge = Math.min(1, i / 40, (m - i) / 40);
+      v.setInt16(44 + (from + i) * 2, 30000 * edge * (.7 * Math.sin(2 * Math.PI * hz * t) + .3 * Math.sin(4 * Math.PI * hz * t)), true) } };
+  for (let s = Math.min(WARN, secs); s > 0; s--) { tone(secs - s, .14, 1500); tone(secs - s + .22, .14, 1500) }
+  tone(secs, 1, 900);
+  return URL.createObjectURL(new Blob([v], {type:'audio/wav'}));
+}
+const trackDrift = () => S.set.time - left() / 1000 - track.currentTime;
+/* فقط وقتی درست است که قطعه واقعاً بارگذاری شده و همراه تایمر جلو می‌رود */
+const trackOk = () => !track.paused && !track.error && track.readyState > 1 && Math.abs(trackDrift()) < .6;
+function playTrack() {
+  if (!S.sound || !running()) return;
+  if (trackFor !== S.set.time) { if (track.src) URL.revokeObjectURL(track.src); track.src = makeTrack(S.set.time); trackFor = S.set.time }
+  if (Math.abs(trackDrift()) > .25) track.currentTime += trackDrift();
+  track.play().catch(() => {});
+}
+track.addEventListener('playing', () => { if (running() && Math.abs(trackDrift()) > .25) track.currentTime += trackDrift() });
 const wake = async on => { try {
   if (on && (!wl || wl.released)) wl = await navigator.wakeLock.request('screen');
   if (!on && wl) { const w = wl; wl = null; await w.release() } } catch {} };
@@ -451,7 +478,8 @@ ${[0,1,2].map(i => `<label class="name p${i}"><b>${fa(i + 1)}</b><input id="name
 <fieldset><legend>تعداد دورها</legend>
 <div class="step"><button data-act="more" id="more" aria-label="یک دور بیشتر">+</button><output id="rounds" aria-live="polite"></output><button data-act="less" id="less" aria-label="یک دور کمتر">−</button></div></fieldset>
 <fieldset><legend>زمان هر نوبت (ثانیه)</legend><div class="opts five">
-${TIMES.map(t => `<label><input type="radio" name="time" id="time${t}" value="${t}"${S.set.time === t ? ' checked' : ''}>${fa(t)}</label>`).join('')}</div></fieldset>
+${TIMES.map(t => `<label><input type="radio" name="time" id="time${t}" value="${t}"${S.set.time === t ? ' checked' : ''}>${fa(t)}</label>`).join('')}</div>
+<button class="quiet try" data-act="demo">امتحان صدای بیپ‌بیپ پایان وقت</button></fieldset>
 <fieldset><legend>سطح سختی</legend><p class="hint">با «ترکیبی»، سختی هر نوبت را خودتان انتخاب می‌کنید.</p><div class="opts five lv">
 ${[1,2,3,4,0].map(l => `<label><input type="radio" name="level" id="level${l}" value="${l}"${S.set.level === l ? ' checked' : ''}>${LEVELS[l]}<small>${l ? fa(POINTS[l]) + ' امتیاز' : '۱ تا ۶'}</small></label>`).join('')}</div></fieldset>
 <fieldset aria-label="دسته‌بندی کلمات"><div class="row catrow"><h2>دسته‌بندی کلمات</h2><button class="quiet" data-act="allCats" id="allCats"></button></div><p class="hint">در هر نوبت، اجراکننده یکی از این‌ها را برمی‌دارد.</p><div class="opts three">
@@ -511,7 +539,7 @@ ${canUndo() ? undoBtn : ''}
 
 /* ---------- نمایش ---------- */
 let offline = false, lockUntil = 0, peekTimer, lastSec = null, overShown = false;
-function go(phase) { S.phase = phase; lockUntil = performance.now() + 450; render(); app.querySelector('h1')?.focus({preventScroll:true}); scrollTo(0, 0) }
+function go(phase) { S.phase = phase; demo.pause(); lockUntil = performance.now() + 450; render(); app.querySelector('h1')?.focus({preventScroll:true}); scrollTo(0, 0) }
 function render() {
   save(); clearTimeout(peekTimer); lastSec = null; overShown = S.phase === 'play' && left() <= 0;
   app.innerHTML = VIEWS[S.phase]();
@@ -519,6 +547,7 @@ function render() {
   if (S.phase === 'setup') status();
   if (S.phase === 'pick') pickStatus();
   if (S.phase === 'play') tick();
+  if (S.phase !== 'play') track.pause();
   wake(S.phase === 'reveal' || S.phase === 'play');
 }
 function status() {
@@ -560,9 +589,11 @@ function tick() {
   document.querySelectorAll('[data-act=hit]').forEach(b => b.disabled = over);
   $('ask').textContent = over ? 'هیچ‌کس امتیاز نمی‌گیرد' : 'چه کسی درست حدس زد؟';
   $('miss').textContent = !over ? 'هیچ‌کس حدس نزد' : S.game.log.length + 1 < turns() ? 'نوبت بعدی' : 'دیدن نتیجه بازی';
-  if (on && !over && sec <= 3 && lastSec !== null && sec !== lastSec) beep([1200, 0, .12], [1200, .2, .12]);
+  if (on && !over && !track.paused && Math.abs(trackDrift()) > (sec > WARN + 1 ? .35 : .6)) track.currentTime += trackDrift();
+  /* اگر قطعه صوتی پخش نشده باشد، بیپ از راه دوم می‌آید */
+  if (on && !over && sec <= WARN && lastSec !== null && sec !== lastSec && !trackOk()) beep([1500, 0, .14], [1500, .22, .14]);
   lastSec = sec;
-  if (over && !overShown) { overShown = true; pause(); save(); beep([520, 0, .35], [420, .35, .35], [300, .7, .8]); try { navigator.vibrate?.([300, 120, 300]) } catch {} }
+  if (over && !overShown) { const heard = trackOk(); overShown = true; S.game.timer = {left:0, end:null}; save(); if (!heard) beep([900, 0, 1]); try { navigator.vibrate?.([300, 120, 300]) } catch {} }
 }
 function score(guesser) {
   const g = S.game, w = g.word;
@@ -579,13 +610,14 @@ const ACTS = {
   fit() { S.set.rounds = Math.floor(unused().length / 3); save(); status(); $('start').focus() },
   /* برگرداندن کلمه‌های قبلی با دو لمس، تا اتفاقی انجام نشود */
   forget(b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'مطمئنید؟ دوباره بزنید'; return } S.seen = []; save(); status() },
+  demo() { S.sound = true; save(); if (!demo.src) demo.src = makeTrack(3); demo.currentTime = 0; demo.play().catch(() => {}) },
   allCats() { const on = S.set.cats.length < CATS.length; document.querySelectorAll('[name=cat]').forEach(x => x.checked = on); S.set.cats = on ? CATS.map(c => c[0]) : []; save(); status() },
   start: newGame, again() { S.game = null; enough() ? newGame() : go('setup') },
   setup() { S.game = null; go('setup') },
   pick() { if (!unused().length) S.seen = [...S.game.used]; S.game.pick = {c:S.set.cats.length === 1 ? S.set.cats[0] : null, l:S.set.level || null}; go('pick') },
   reveal() { const g = S.game; if (!g.word) { const P = fixed() ? {c:S.set.cats[0], l:S.set.level} : g.pick; draw(P.c, P.l) } g.pick = null; go('reveal') },
   swap() { if (canSwap()) { draw(S.game.word.c, S.game.word.l); S.game.swapped = true; render() } },
-  play() { const ms = S.set.time * 1000; S.game.timer = {left:ms, end:Date.now() + ms}; go('play') },
+  play() { const ms = S.set.time * 1000; S.game.timer = {left:ms, end:Date.now() + ms}; go('play'); playTrack() },
   pause() { running() ? pause() : resume(); save(); tick() },
   /* کلمه سه ثانیه جای تایمر می‌آید تا دکمه‌ها جابه‌جا نشوند */
   peek() { clearTimeout(peekTimer); const show = $('word').hidden; peeking(show); if (show) peekTimer = setTimeout(peeking, 3000, false) },
@@ -621,7 +653,7 @@ app.addEventListener('change', e => { const t = e.target;
   else return;
   save(); status() });
 menu.addEventListener('close', () => { if (resumeAfterMenu) { resumeAfterMenu = false; resume(); save(); tick() } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); wake(S.phase === 'reveal' || S.phase === 'play') } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (running() && track.paused) playTrack(); tick(); wake(S.phase === 'reveal' || S.phase === 'play') } });
 setInterval(tick, 200);
 try { render() } catch { S = fresh(); render() }
 /* ذخیره بازی برای اجرای بدون اینترنت؛ هر جا پشتیبانی نشود، بازی عادی کار می‌کند */
