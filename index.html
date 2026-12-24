@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>پانتومیم سه‌نفره</title>
-<meta name="claude:search" content="بازی پانتومیم فارسی برای سه بازیکن روی یک گوشی. بازیکن‌ها نام، تعداد دور، زمان نوبت، دسته‌بندی و سختی را انتخاب می‌کنند، گوشی را دست‌به‌دست می‌کنند، کلمه را اجرا می‌کنند و امتیاز خودکار ثبت می‌شود. Persian charades (pantomime) party game for three players, right-to-left, with a mime in a striped shirt and red, blue and yellow player colours.">
+<meta name="claude:search" content="بازی پانتومیم فارسی برای سه بازیکن روی یک گوشی. بازیکن‌ها نام، تعداد دور و زمان نوبت را تعیین می‌کنند، گوشی را دست‌به‌دست می‌کنند، در هر نوبت موضوع و سختی را انتخاب و کلمه را اجرا می‌کنند و امتیاز خودکار ثبت می‌شود. Persian charades (pantomime) party game for three players, right-to-left, with a mime in a striped shirt and red, blue and yellow player colours.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="پانتومیم">
@@ -60,6 +60,10 @@ legend{padding:0;font-size:20px;font-weight:800;margin-bottom:8px}
 .opts.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .opts label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:58px;padding:6px 4px;border-radius:14px;background:var(--soft);font-weight:700;line-height:1.35;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.three label{font-size:15px}
+.opts label:has(:disabled){opacity:.35}
+.hint{font-size:15px;color:var(--mute);margin-bottom:10px}
 .opts small{font-size:13px;font-weight:500;opacity:.85}
 .opts input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
 .opts label:has(:checked){background:var(--ink);color:var(--bg)}
@@ -98,6 +102,12 @@ details ul{margin:4px 0 0;padding-inline-start:22px}
 .score+.act{padding-top:0}
 .score+.act .big{border-radius:0 0 16px 16px;background:#fff;color:#141210}
 
+/* انتخاب موضوع */
+.choose{padding-top:6px}
+.choose h1{font-size:24px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+.choose fieldset{padding-inline:0;margin-top:12px;margin-bottom:14px}
+.choose legend{font-size:17px;margin-bottom:6px}
+
 /* کلمه */
 .tag{align-self:center;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:17px;font-weight:700}
 .word{flex:1;display:grid;align-content:center;justify-items:center;text-align:center;gap:16px;padding-block:16px}
@@ -107,6 +117,7 @@ details ul{margin:4px 0 0;padding-inline-start:22px}
 
 /* تایمر */
 .actor{background:var(--p);color:var(--on);text-align:center;font-weight:800;font-size:20px;padding-block:8px;overflow-wrap:anywhere}
+.actor small{display:block;font-size:15px;font-weight:600;line-height:1.4}
 .clock{position:relative;flex:1 1 180px;min-height:170px;max-height:340px;display:grid;place-items:center;padding-block:12px;container-type:size}
 .clock>*{grid-area:1/1}
 .clock svg{height:100%;max-width:100%;min-height:0}
@@ -125,6 +136,7 @@ details ul{margin:4px 0 0;padding-inline-start:22px}
 .judge .pair button{background:var(--p);color:var(--on);min-height:92px;padding:8px;font-size:23px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
 .judge .pair .long{font-size:18px}
 .judge>button{min-height:62px;font-size:19px}
+.over .judge>button{background:var(--ink);color:var(--bg);font-size:22px;font-weight:800}
 
 /* پایان */
 .win{background:var(--p);color:var(--on);text-align:center;padding-top:20px;display:flex;flex-direction:column;align-items:center;overflow:hidden}
@@ -239,11 +251,11 @@ const load = () => {
     if ([0,1,2,3].includes(s.level)) d.set.level = s.level;
     if (Array.isArray(s.cats)) d.set.cats = s.cats.filter(catName);
     const g = o.game;
-    if (g && Array.isArray(g.log) && Array.isArray(g.used) && g.timer && ['handoff','reveal','play','end'].includes(o.phase)) {
+    if (g && Array.isArray(g.log) && Array.isArray(g.used) && g.timer && ['handoff','pick','reveal','play','end'].includes(o.phase)) {
       d.game = g; d.phase = o.phase;
       /* بعد از رفرش، کلمه بدون لمس دوباره روی صفحه نمی‌آید */
       if (d.phase === 'reveal') d.phase = 'handoff';
-      if (d.phase === 'play' && !g.word) d.phase = 'handoff';
+      if (d.phase === 'play' && !g.word || d.phase === 'pick' && !g.pick) d.phase = 'handoff';
     }
   } catch {}
   return d;
@@ -262,20 +274,19 @@ const turns = () => S.set.rounds * 3;
 const actor = () => S.game.log.length % 3;
 const others = a => [0,1,2].filter(i => i !== a);
 const unused = () => { const u = new Set(S.game.used); return poolOf(S.set).filter(w => !u.has(w.w)) };
-/* تعویض فقط وقتی مجاز است که برای نوبت‌های بعدی کلمه تکراری لازم نشود */
-const canSwap = () => unused().length > turns() - S.game.log.length - 1;
+const matching = (c, l) => unused().filter(w => (!c || w.c === c) && (!l || w.l === l));
+/* تعویض از همان موضوع و سختی است و فقط وقتی مجاز است که برای نوبت‌های بعدی کلمه کم نیاید */
+const canSwap = () => matching(S.game.word.c, S.game.word.l).length > 0 && unused().length > turns() - S.game.log.length - 1;
 
-function draw(level) {
+function draw(cat, level) {
   const g = S.game;
-  let pool = unused();
+  let pool = matching(cat, level);
+  if (!pool.length) pool = unused();
   if (!pool.length) { const u = new Set(g.used); pool = WORDS.filter(w => !u.has(w.w)) }
-  if (level && pool.some(w => w.l === level)) pool = pool.filter(w => w.l === level);
   /* کلمه‌های بازی‌های قبلی تا جای ممکن دوباره نمی‌آیند */
   const seen = new Set(S.seen);
   let from = pool.filter(w => !seen.has(w.w));
   if (!from.length) { const p = new Set(pool.map(w => w.w)); S.seen = S.seen.filter(t => !p.has(t)); from = pool }
-  const l = rnd(uniq(from.map(w => w.l))); from = from.filter(w => w.l === l);
-  const c = rnd(uniq(from.map(w => w.c))); from = from.filter(w => w.c === c);
   g.word = rnd(from); g.used.push(g.word.w); S.seen.push(g.word.w);
 }
 const table = () => [0,1,2].map(i => {
@@ -287,7 +298,7 @@ const left = () => { const t = S.game.timer; return Math.max(0, t.end ? t.end - 
 const running = () => S.phase === 'play' && !!S.game.timer.end && left() > 0;
 const pause = () => { S.game.timer = {left:left(), end:null} };
 const resume = () => { const l = left(); if (l > 0) S.game.timer = {left:l, end:Date.now() + l} };
-const newGame = () => { S.game = {log:[], used:[], word:null, timer:{left:0, end:null}}; go('handoff') };
+const newGame = () => { S.game = {log:[], used:[], word:null, pick:null, timer:{left:0, end:null}}; go('handoff') };
 
 /* ---------- صدا و روشن ماندن صفحه ---------- */
 let ac, wl;
@@ -327,7 +338,12 @@ const app = document.getElementById('app'), menu = document.getElementById('menu
 const $ = id => document.getElementById(id);
 const bar = () => `<div class="bar"><span>دور ${fa(Math.floor(S.game.log.length / 3) + 1)} از ${fa(S.set.rounds)}</span><button data-act="menu">توقف و منو</button></div>`;
 const both = t => `${N(t.a)} و ${N(t.g)} هر کدام ${fa(t.l)} امتیاز گرفتند`;
+/* نوبتی که وقتش تمام شده بسته است و اصلاح ندارد */
+const canUndo = () => !S.game.word && S.game.log.at(-1)?.left > 0;
 const undoBtn = `<button class="quiet" data-act="undo">اشتباه ثبت شد؟ برگرد و اصلاح کن</button>`;
+
+/* اگر در تنظیمات فقط یک موضوع و یک سطح مانده باشد، انتخابی لازم نیست */
+const fixed = () => S.set.cats.length === 1 && S.set.level > 0;
 
 const VIEWS = {
 setup: () => `
@@ -339,24 +355,32 @@ ${[0,1,2].map(i => `<label class="name p${i}"><b>${fa(i + 1)}</b><input id="name
 <div class="step"><button data-act="more" id="more" aria-label="یک دور بیشتر">+</button><output id="rounds" aria-live="polite"></output><button data-act="less" id="less" aria-label="یک دور کمتر">−</button></div></fieldset>
 <fieldset><legend>زمان هر نوبت (ثانیه)</legend><div class="opts five">
 ${TIMES.map(t => `<label><input type="radio" name="time" id="time${t}" value="${t}"${S.set.time === t ? ' checked' : ''}>${fa(t)}</label>`).join('')}</div></fieldset>
-<fieldset><legend>سطح سختی</legend><div class="opts four">
+<fieldset><legend>سطح سختی</legend><p class="hint">با «ترکیبی»، سختی هر نوبت را خودتان انتخاب می‌کنید.</p><div class="opts four">
 ${[1,2,3,0].map(l => `<label><input type="radio" name="level" id="level${l}" value="${l}"${S.set.level === l ? ' checked' : ''}>${LEVELS[l]}<small>${l ? fa(l) + ' امتیاز' : '۱ تا ۳'}</small></label>`).join('')}</div></fieldset>
-<fieldset aria-label="دسته‌بندی کلمات"><div class="row catrow"><h2>دسته‌بندی کلمات</h2><button class="quiet" data-act="allCats" id="allCats"></button></div><div class="opts two">
+<fieldset aria-label="دسته‌بندی کلمات"><div class="row catrow"><h2>دسته‌بندی کلمات</h2><button class="quiet" data-act="allCats" id="allCats"></button></div><p class="hint">در هر نوبت، اجراکننده یکی از این‌ها را برمی‌دارد.</p><div class="opts two">
 ${CATS.map(([c, n]) => `<label><input type="checkbox" name="cat" id="cat-${c}" value="${c}"${S.set.cats.includes(c) ? ' checked' : ''}>${n}</label>`).join('')}</div></fieldset>
 <details><summary>قوانین بازی</summary><ul>
-<li>هر دور سه نوبت دارد و در هر نوبت یک نفر بدون حرف زدن کلمه را اجرا می‌کند.</li>
+<li>هر دور سه نوبت دارد. در هر نوبت یک نفر موضوع و سختی را انتخاب می‌کند و کلمه را بدون حرف زدن اجرا می‌کند.</li>
 <li>دو نفر دیگر حدس می‌زنند. با حدس درست، اجراکننده و حدس‌زننده هر دو امتیاز کلمه را می‌گیرند.</li>
 <li>کلمه آسان ۱، متوسط ۲ و سخت ۳ امتیاز دارد.</li>
-<li>اگر کسی حدس نزند، هیچ‌کس امتیاز نمی‌گیرد.</li></ul></details>
+<li>اگر وقت تمام شود یا کسی حدس نزند، هیچ‌کس امتیاز نمی‌گیرد.</li></ul></details>
 <claude-share></claude-share>
 <div class="go"><p id="status" role="status"></p><button class="big" id="start" data-act="start">شروع بازی</button></div>`,
 
 handoff: () => { const a = actor(), t = S.game.log.at(-1); return `${bar()}
-${t ? `<div class="last" role="status"><b>«${esc(t.w)}»</b><br>${t.g === null ? 'هیچ‌کس حدس نزد؛ امتیازی ثبت نشد.' : both(t) + '.'}${S.game.word ? '' : '<br>' + undoBtn}</div>` : ''}
+${t ? `<div class="last" role="status"><b>«${esc(t.w)}»</b><br>${t.g !== null ? both(t) + '.' : t.left ? 'هیچ‌کس حدس نزد؛ امتیازی ثبت نشد.' : 'وقت تمام شد و کسی حدس نزد؛ امتیازی ثبت نشد.'}${canUndo() ? '<br>' + undoBtn : ''}</div>` : ''}
 <div class="who"><p>نوبت اجرا؛ گوشی را بدهید به</p><h1 tabindex="-1">${N(a)}</h1></div>
 <div class="pic">${mime()}</div>
 <div class="score" aria-label="امتیازها">${table().map(r => `<div><span>${N(r.i)}</span><b>${fa(r.pts)}</b></div>`).join('')}</div>
-<div class="act"><button class="big" data-act="reveal">نمایش کلمه</button><p>فقط ${N(a)} به صفحه نگاه کند.</p></div>` },
+<div class="act">${S.game.word || fixed() ? `<button class="big" data-act="reveal">نمایش کلمه</button><p>فقط ${N(a)} به صفحه نگاه کند.</p>` : '<button class="big" data-act="pick">انتخاب موضوع و سختی</button>'}</div>` },
+
+pick: () => { const P = S.game.pick, a = actor(); return `${bar()}
+<div class="choose"><h1 tabindex="-1">${N(a)}، انتخاب با شماست</h1>
+<fieldset><legend>موضوع</legend><div class="opts three">
+${CATS.filter(c => S.set.cats.includes(c[0])).map(([c, n]) => `<label><input type="radio" name="pc" id="pc-${c}" value="${c}"${P.c === c ? ' checked' : ''}>${n}</label>`).join('')}</div></fieldset>
+${S.set.level ? '' : `<fieldset><legend>سختی</legend><div class="opts three">
+${[1,2,3].map(l => `<label><input type="radio" name="pl" id="pl${l}" value="${l}"${P.l === l ? ' checked' : ''}>${LEVELS[l]}<small>${fa(l)} امتیاز</small></label>`).join('')}</div></fieldset>`}</div>
+<div class="go"><p id="pickNote" role="status"></p><button class="big" id="show" data-act="reveal">نمایش کلمه</button></div>` },
 
 reveal: () => { const w = S.game.word, n = w.w.length, ok = canSwap(); return `${bar()}
 <div class="word"><div class="tag"><span>${catName(w.c)}</span><span>${LEVELS[w.l]}، ${fa(w.l)} امتیاز</span></div>
@@ -365,20 +389,20 @@ reveal: () => { const w = S.game.word, n = w.w.length, ok = canSwap(); return `$
 <div class="act"><p>با زدن شروع، کلمه پنهان می‌شود و ${fa(S.set.time)} ثانیه وقت دارید.</p><button class="big" data-act="play">شروع</button></div>` },
 
 play: () => { const a = actor(); return `${bar()}
-<div class="actor p${a}">${N(a)} اجرا می‌کند</div>
+<div class="actor p${a}">${N(a)} اجرا می‌کند<small>${catName(S.game.word.c)}، ${LEVELS[S.game.word.l]}، ${fa(S.game.word.l)} امتیاز</small></div>
 <div class="clock"><svg viewBox="0 0 200 200" aria-hidden="true" fill="none" stroke-width="16"><circle cx="100" cy="100" r="90" stroke="var(--soft)"/><circle id="ring" class="p${a}" cx="100" cy="100" r="90" stroke="var(--p)" pathLength="100" stroke-dasharray="100" transform="rotate(-90 100 100)"/></svg>
 <div role="timer"><b id="time"></b><span id="note"></span></div><div id="word" hidden></div></div>
 <div class="pair"><button data-act="pause" id="pauseBtn"></button><button data-act="peek" id="peek">دیدن دوباره کلمه</button></div>
-<div class="judge"><h2 id="ask">چه کسی درست حدس زد؟</h2>
+<div class="judge"><h2 id="ask" role="status"></h2>
 <div class="pair">${others(a).map(i => `<button class="p${i}${nameOf(i).length > 9 ? ' long' : ''}" data-act="hit" data-i="${i}">${N(i)}</button>`).join('')}</div>
-<button class="alt" data-act="miss">هیچ‌کس حدس نزد</button></div>` },
+<button class="alt" data-act="miss" id="miss"></button></div>` },
 
 end: () => { const T = table().sort((x, y) => y.pts - x.pts), top = T[0].pts, W = T.filter(r => r.pts === top), g = S.game;
   const title = !top ? 'مساوی! هیچ‌کس امتیازی نگرفت' : W.length === 3 ? 'هر سه نفر مساوی شدید!' : W.length === 2 ? `${N(W[0].i)} و ${N(W[1].i)} با هم برنده شدند!` : `${N(W[0].i)} برنده شد!`;
   return `<header class="win ${W.length === 1 ? 'p' + W[0].i : 'none'}"><h1 tabindex="-1">${title}</h1>${mime()}</header>
 <div><table><thead><tr><th>بازیکن</th><th>امتیاز</th><th>اجرای موفق</th><th>حدس صحیح</th></tr></thead><tbody>
 ${T.map(r => `<tr><td class="p${r.i}"><i></i>${N(r.i)}</td><td class="pts">${fa(r.pts)}</td><td>${fa(r.acts)} از ${fa(r.tried)}</td><td>${fa(r.hits)}</td></tr>`).join('')}</tbody></table>
-${g.word || !g.log.length ? '' : undoBtn}
+${canUndo() ? undoBtn : ''}
 <details><summary>کلمه‌های این بازی</summary><ul class="log">${g.log.map(t => `<li><b>${esc(t.w)}</b><span>اجرا: ${N(t.a)}. ${t.g === null ? 'کسی حدس نزد.' : `حدس: ${N(t.g)}، ${fa(t.l)} امتیاز.`}</span></li>`).join('')}</ul></details></div>
 <div class="done"><button class="big" data-act="again">بازی دوباره با همین تنظیمات</button><button data-act="setup">تغییر بازیکنان و تنظیمات</button></div>` }
 };
@@ -391,6 +415,7 @@ function render() {
   app.innerHTML = VIEWS[S.phase]();
   document.body.className = S.phase === 'handoff' ? 'stage p' + actor() : '';
   if (S.phase === 'setup') status();
+  if (S.phase === 'pick') pickStatus();
   if (S.phase === 'play') tick();
   wake(S.phase === 'reveal' || S.phase === 'play');
 }
@@ -409,6 +434,14 @@ function status() {
   else st.textContent = `${fa(need)} نوبت، ${fa(have)} کلمه آماده` + (canSave ? '' : '. این مرورگر اجازه ذخیره نمی‌دهد؛ صفحه را رفرش نکنید.');
   $('start').disabled = same || have < need;
 }
+function pickStatus() {
+  const P = S.game.pick, lv = S.set.level;
+  if (P.c && P.l && !matching(P.c, P.l).length) { P.l = lv || null; if (lv) P.c = null; save() }
+  document.querySelectorAll('[name=pc]').forEach(x => { x.disabled = !matching(x.value, lv).length; x.checked = x.value === P.c });
+  document.querySelectorAll('[name=pl]').forEach(x => { x.disabled = !matching(P.c, +x.value).length; x.checked = +x.value === P.l });
+  $('show').disabled = !P.c || !P.l;
+  $('pickNote').textContent = !P.c && !P.l ? 'موضوع و سختی را انتخاب کنید.' : !P.c ? 'موضوع را انتخاب کنید.' : !P.l ? 'سختی را انتخاب کنید.' : `فقط ${nameOf(actor())} به صفحه نگاه کند.`;
+}
 function tick() {
   if (S.phase !== 'play') return;
   const ms = left(), sec = Math.ceil(ms / 1000), over = ms <= 0, on = !!S.game.timer.end;
@@ -417,7 +450,11 @@ function tick() {
   $('ring').style.strokeDashoffset = 100 - ms / S.set.time / 10;
   $('note').textContent = over ? '' : on ? '' : 'متوقف شده';
   $('pauseBtn').textContent = on || over ? 'توقف تایمر' : 'ادامه تایمر'; $('pauseBtn').disabled = over;
-  if (on && !over && sec <= 5 && lastSec !== null && sec !== lastSec) beep([880, 0, .12]);
+  /* با تمام شدن وقت، ثبت حدس بسته می‌شود و فقط رفتن به نوبت بعد می‌ماند */
+  document.querySelectorAll('[data-act=hit]').forEach(b => b.disabled = over);
+  $('ask').textContent = over ? 'هیچ‌کس امتیاز نمی‌گیرد' : 'چه کسی درست حدس زد؟';
+  $('miss').textContent = !over ? 'هیچ‌کس حدس نزد' : S.game.log.length + 1 < turns() ? 'نوبت بعدی' : 'دیدن نتیجه بازی';
+  if (on && !over && sec <= 3 && lastSec !== null && sec !== lastSec) beep([1200, 0, .12], [1200, .2, .12]);
   lastSec = sec;
   if (over && !overShown) { overShown = true; pause(); save(); beep([520, 0, .35], [420, .35, .35], [300, .7, .8]); try { navigator.vibrate?.([300, 120, 300]) } catch {} }
 }
@@ -437,13 +474,14 @@ const ACTS = {
   allCats() { const on = S.set.cats.length < CATS.length; document.querySelectorAll('[name=cat]').forEach(x => x.checked = on); S.set.cats = on ? CATS.map(c => c[0]) : []; save(); status() },
   start: newGame, again: newGame,
   setup() { S.game = null; go('setup') },
-  reveal() { if (!S.game.word) draw(); go('reveal') },
-  swap() { if (canSwap()) { draw(S.game.word.l); render() } },
+  pick() { S.game.pick = {c:S.set.cats.length === 1 ? S.set.cats[0] : null, l:S.set.level || null}; go('pick') },
+  reveal() { const g = S.game; if (!g.word) { const P = fixed() ? {c:S.set.cats[0], l:S.set.level} : g.pick; draw(P.c, P.l) } g.pick = null; go('reveal') },
+  swap() { if (canSwap()) { draw(S.game.word.c, S.game.word.l); render() } },
   play() { const ms = S.set.time * 1000; S.game.timer = {left:ms, end:Date.now() + ms}; go('play') },
   pause() { running() ? pause() : resume(); save(); tick() },
   /* کلمه سه ثانیه جای تایمر می‌آید تا دکمه‌ها جابه‌جا نشوند */
   peek() { clearTimeout(peekTimer); const show = $('word').hidden; peeking(show); if (show) peekTimer = setTimeout(peeking, 3000, false) },
-  hit(b) { score(+b.dataset.i) },
+  hit(b) { left() > 0 ? score(+b.dataset.i) : tick() },
   miss() { score(null) },
   undo() { const g = S.game, t = g.log.pop(); g.word = {w:t.w, c:t.c, l:t.l}; g.timer = {left:t.left, end:null}; go('play') },
   menu() { resumeAfterMenu = running(); if (resumeAfterMenu) { pause(); save(); tick() }
@@ -468,6 +506,7 @@ document.addEventListener('pointerup', unlock);
 app.addEventListener('input', e => { const i = e.target.dataset.name; if (i) { S.names[i] = e.target.value; save(); status() } });
 app.addEventListener('keydown', e => { const i = e.target.dataset.name; if (i && e.key === 'Enter') { e.preventDefault(); const n = $('name' + (+i + 1)); n ? n.focus() : e.target.blur() } });
 app.addEventListener('change', e => { const t = e.target;
+  if (t.name === 'pc' || t.name === 'pl') { if (t.name === 'pc') S.game.pick.c = t.value; else S.game.pick.l = +t.value; save(); pickStatus(); return }
   if (t.name === 'time') S.set.time = +t.value;
   else if (t.name === 'level') S.set.level = +t.value;
   else if (t.name === 'cat') S.set.cats = [...document.querySelectorAll('[name=cat]:checked')].map(x => x.value);
