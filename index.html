@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پانتومیم سه‌نفره</title>
+<meta name="claude:search" content="بازی پانتومیم فارسی برای سه بازیکن روی یک گوشی. بازیکن‌ها نام، تعداد دور، زمان نوبت، دسته‌بندی و سختی را انتخاب می‌کنند، گوشی را دست‌به‌دست می‌کنند، کلمه را اجرا می‌کنند و امتیاز خودکار ثبت می‌شود. Persian charades (pantomime) party game for three players, right-to-left, with a mime in a striped shirt and red, blue and yellow player colours.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="پانتومیم">
+<meta name="format-detection" content="telephone=no">
+<style>
+@font-face{font-family:Vazirmatn;src:url("Vazirmatn.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--bg:#ffffff;--ink:#141210;--soft:#efedeb;--mute:#5d5854;--line:#141210;--bad:#b3172c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151312;--ink:#f7f3ef;--soft:#2a2725;--mute:#b9b2ac;--line:#6b645f;--bad:#ff8a96}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151312;--ink:#f7f3ef;--soft:#2a2725;--mute:#b9b2ac;--line:#6b645f;--bad:#ff8a96}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.6 Vazirmatn,-apple-system,"SF Arabic",Tahoma,sans-serif;overflow-x:clip}
+body.stage{background:var(--p);color:var(--on)}
+h1,h2,p{margin:0}
+h1:focus{outline:none}
+button,input,summary{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;border-radius:16px;min-height:52px;padding:10px 18px;font-weight:700;cursor:pointer;background:var(--soft);color:var(--ink);user-select:none;-webkit-user-select:none}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.big{width:100%;min-height:68px;font-size:22px;font-weight:800;background:var(--ink);color:var(--bg)}
+.stage .big{background:#141210;color:#fff}
+.quiet{background:none;text-decoration:underline;text-underline-offset:5px;padding-inline:0}
+.p0{--p:#cf2338;--on:#fff;--s:#f5b800}
+.p1{--p:#1c55c4;--on:#fff;--s:#f5b800}
+.p2{--p:#f5b800;--on:#141210;--s:#cf2338}
+.none{--p:#e6e0da;--on:#141210;--s:#cf2338}
+
+#app{min-height:100%;display:flex;flex-direction:column;width:100%;max-width:600px;margin-inline:auto}
+#app>*{padding-inline:18px}
+
+/* تنظیمات */
+.top{position:relative;height:150px;overflow:hidden;color:#141210;
+  background:repeating-linear-gradient(#fff 0 15px,#141210 15px 30px);display:flex;align-items:center}
+.top h1{background:#cf2338;color:#fff;font-size:32px;font-weight:900;line-height:1.15;padding:12px 18px 14px;border-radius:14px}
+.top svg{position:absolute;inset-inline-end:4px;bottom:-34px;height:min(182px,47vw);width:auto}
+claude-share{display:block;margin-bottom:16px}
+fieldset{border:0;margin:24px 0 0;padding-block:0}
+legend{padding:0;font-size:20px;font-weight:800;margin-bottom:8px}
+.name{display:grid;grid-template-columns:52px minmax(0,1fr);margin-bottom:10px;border-radius:14px;overflow:hidden;background:var(--soft)}
+.name b{background:var(--p);color:var(--on);display:grid;place-items:center;font-size:21px}
+.name input{border:0;background:none;height:54px;padding:0 14px;font-size:18px;font-weight:600;width:100%;border-radius:0}
+.name input::placeholder{color:var(--mute);opacity:1}
+.name:focus-within{outline:3px solid var(--ink);outline-offset:1px}
+.name input:focus{outline:none}
+.err{color:var(--bad);font-weight:700}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;text-align:center;background:var(--soft);border-radius:16px}
+.step button{height:60px;font-size:30px;line-height:1;background:var(--ink);color:var(--bg)}
+.step output{font-size:21px;font-weight:800}
+.opts{display:grid;gap:8px}
+.opts.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.opts.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:58px;padding:6px 4px;border-radius:14px;background:var(--soft);font-weight:700;line-height:1.35;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.opts small{font-size:13px;font-weight:500;opacity:.85}
+.opts input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.opts label:has(:checked){background:var(--ink);color:var(--bg)}
+.opts label:has(:focus-visible){outline:3px solid #cf2338;outline-offset:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.row legend,.row h2{margin:0}
+.catrow{margin-bottom:4px}
+.catrow h2{font-size:20px;font-weight:800}
+details{padding-block:16px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:5px;list-style:none}
+summary::-webkit-details-marker{display:none}
+details ul{margin:4px 0 0;padding-inline-start:22px}
+.go{position:sticky;bottom:0;margin-top:auto;background:var(--bg);border-top:2px solid var(--line);padding-block:10px 14px;z-index:2}
+.go p{font-size:15px;margin-bottom:8px;text-align:center}
+.go p button{min-height:44px;padding:4px 14px;margin-inline-start:6px}
+
+/* نوار بالای بازی */
+.bar{display:flex;align-items:center;justify-content:space-between;padding-block:8px;font-weight:700}
+.bar button{min-height:46px;background:none;color:inherit;border:2px solid currentColor;padding:4px 16px}
+
+/* تحویل گوشی */
+.last{background:var(--bg);color:var(--ink);border-radius:16px;margin-inline:18px;padding:10px 14px!important;font-size:16px;line-height:1.5}
+.last b{font-weight:800}
+.last button{min-height:44px;padding:4px 0;font-size:15px}
+.who{text-align:center;padding-top:8px}
+.who p{font-size:19px;font-weight:600}
+.who h1{font-size:clamp(40px,14vw,64px);font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.pic{flex:1 1 110px;min-height:110px;max-height:300px;display:flex;justify-content:center;margin-top:auto;overflow:hidden}
+.pic svg{height:100%;width:auto;max-width:100%}
+.act{padding-block:0 14px;display:grid;gap:8px;text-align:center}
+.act p{font-size:15px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#141210;color:#fff;padding-block:10px!important;margin-inline:18px;padding-inline:8px!important;border-radius:16px 16px 0 0}
+.score div{text-align:center;line-height:1.3}
+.score span{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score b{font-size:26px;font-weight:900}
+.score+.act{padding-top:0}
+.score+.act .big{border-radius:0 0 16px 16px;background:#fff;color:#141210}
+
+/* کلمه */
+.tag{align-self:center;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:17px;font-weight:700}
+.word{flex:1;display:grid;align-content:center;justify-items:center;text-align:center;gap:16px;padding-block:16px}
+.word h1{font-weight:900;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere}
+.s1{font-size:clamp(44px,16vw,72px)}.s2{font-size:clamp(36px,11.5vw,56px)}.s3{font-size:clamp(28px,8.4vw,42px)}
+.word button,.alt{background:none;color:inherit;border:2px solid currentColor}
+
+/* تایمر */
+.actor{background:var(--p);color:var(--on);text-align:center;font-weight:800;font-size:20px;padding-block:8px;overflow-wrap:anywhere}
+.clock{position:relative;flex:1 1 180px;min-height:170px;max-height:340px;display:grid;place-items:center;padding-block:12px;container-type:size}
+.clock>*{grid-area:1/1}
+.clock svg{height:100%;max-width:100%;min-height:0}
+#word{position:absolute;inset:0;z-index:1;background:var(--bg);display:grid;place-items:center;padding:8px 18px;font-weight:900;font-size:26px;line-height:1.4;text-wrap:balance}
+.clock div{text-align:center;line-height:1.1}
+.clock b{display:block;font-size:48px;font-size:min(76px,28cqh);font-weight:900;font-variant-numeric:tabular-nums}
+.clock span{font-size:17px;font-weight:700}
+#ring{transition:stroke-dashoffset .25s linear}
+.hot #ring{stroke:#cf2338}
+.over .clock svg{display:none}
+.over .clock b{font-size:clamp(40px,14vw,64px)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#peek{line-height:1.35}
+.judge{padding-block:12px 14px;display:grid;gap:10px}
+.judge h2{font-size:19px;font-weight:800;text-align:center}
+.judge .pair button{background:var(--p);color:var(--on);min-height:92px;padding:8px;font-size:23px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.judge .pair .long{font-size:18px}
+.judge>button{min-height:62px;font-size:19px}
+
+/* پایان */
+.win{background:var(--p);color:var(--on);text-align:center;padding-top:20px;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.win h1{font-size:clamp(32px,10vw,48px);font-weight:900;line-height:1.25;overflow-wrap:anywhere;text-wrap:balance}
+.win svg{height:170px;margin-top:8px;margin-bottom:-26px}
+table{width:100%;border-collapse:collapse;margin-block:14px 6px}
+th{font-size:14px;font-weight:600;line-height:1.35;padding:6px 4px;vertical-align:bottom}
+td{text-align:center;padding:12px 4px;border-top:2px solid var(--soft);font-size:18px;font-weight:700}
+th:first-child,td:first-child{text-align:start;overflow-wrap:anywhere}
+td i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--p);margin-inline-end:8px}
+td.pts{font-size:28px;font-weight:900}
+.log{list-style:none;padding:0;margin:0}
+.log li{padding:10px 0;border-top:2px solid var(--soft);line-height:1.5}
+.log b{display:block;font-weight:800}
+.log span{font-size:15px;color:var(--mute)}
+.done{margin-top:auto;padding-block:12px 16px;display:grid;gap:10px}
+
+dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);width:min(420px,calc(100vw - 32px));padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{font-size:22px;font-weight:900;margin-bottom:14px;text-align:center}
+dialog button{width:100%;min-height:58px;margin-top:10px}
+[hidden]{display:none!important}
+@media(max-height:620px){.last{font-size:15px}.pic{min-height:80px;flex-basis:80px}.judge .pair button{min-height:76px}.who h1{font-size:40px}.clock{min-height:110px;flex-basis:110px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<dialog id="menu" aria-labelledby="menuTitle">
+  <h2 id="menuTitle">بازی متوقف شد</h2>
+  <button class="big" data-act="closeMenu">ادامه بازی</button>
+  <button data-act="sound" id="soundBtn"></button>
+  <button data-act="finish" id="finishBtn">پایان بازی و دیدن نتیجه</button>
+  <button data-act="quit">رها کردن این بازی و رفتن به تنظیمات</button>
+</dialog>
+
+<script>
+{
+/* ---------- کلمه‌ها: هر دسته سه سطح دارد؛ آسان، متوسط، سخت ---------- */
+const CATS = [
+['animals','حیوانات',
+ 'گربه|سگ|شیر|فیل|خرگوش|میمون|مار|اسب|خروس|ماهی|قورباغه|پروانه|زنبور|اردک|گاو|لاک‌پشت|زرافه|کانگورو|پنگوئن|عقاب',
+ 'خرچنگ|کرگدن|اسب آبی|گورخر|طاووس|جغد|خفاش|عنکبوت|عقرب|هشت‌پا|کوسه|دلفین|سنجاب|خارپشت|شترمرغ|طوطی|گوریل|روباه|لک‌لک|تمساح',
+ 'آفتاب‌پرست|تنبل|راکون|مورچه‌خوار|کرم شب‌تاب|کرم ابریشم|اسب دریایی|مارماهی|ستاره دریایی|عروس دریایی|دارکوب|سمندر|آخوندک|یوزپلنگ ایرانی|کبک|هزارپا|سگ آبی|موش کور|گراز|مرغ مگس‌خوار'],
+['films','فیلم و سریال',
+ 'تایتانیک|هری پاتر|مرد عنکبوتی|شیرشاه|پاورچین|شب‌های برره|قهوه تلخ|پایتخت|تام و جری|سوپرمن|بتمن|رابین هود|یوسف پیامبر|مختارنامه|خانه به دوش|پلنگ صورتی|کلاه‌قرمزی و پسرخاله|تنها در خانه|فوتبالیست‌ها|ارباب حلقه‌ها',
+ 'جدایی نادر از سیمین|اخراجی‌ها|مارمولک|ماتریکس|گلادیاتور|پدرخوانده|بازی مرکب|خانه کاغذی|بازی تاج و تخت|شهرزاد|مرد هزارچهره|متهم گریخت|آواتار|پارک ژوراسیک|راکی|آرواره‌ها|قصه‌های مجید|خانه سبز|در چشم باد|دزدان دریایی کارائیب',
+ 'درباره الی|فروشنده|سنتوری|طعم گیلاس|خانه دوست کجاست|باشو، غریبه کوچک|هامون|آژانس شیشه‌ای|بچه‌های آسمان|ابد و یک روز|متری شیش و نیم|مغزهای کوچک زنگ‌زده|زخم کاری|فارست گامپ|تلقین|میان‌ستاره‌ای|سکوت بره‌ها|رستگاری در شاوشنک|جزیره شاتر|پرواز بر فراز آشیانه فاخته'],
+['jobs','مشاغل',
+ 'دکتر|معلم|آشپز|راننده تاکسی|خلبان|پلیس|آتش‌نشان|نجار|نقاش ساختمان|خیاط|آرایشگر|کشاورز|نانوا|عکاس|خواننده|گارسون|دندان‌پزشک|پستچی|رفتگر|چوپان',
+ 'قصاب|مکانیک|لوله‌کش|برق‌کار|بنا|جراح|پرستار|قاضی|خبرنگار|ماهیگیر|باغبان|کفاش|فضانورد|غواص|داور فوتبال|مهماندار هواپیما|جوشکار|رهبر ارکستر|شعبده‌باز|ساعت‌ساز',
+ 'وکیل|حسابدار|باستان‌شناس|برنامه‌نویس|دیپلمات|کارآگاه خصوصی|دامپزشک|ستاره‌شناس|مترجم همزمان|کارگردان|بدلکار|گوینده رادیو|معدنچی|زنبوردار|شیشه‌گر|قالی‌باف|روان‌شناس|نقشه‌بردار|مشاور املاک|نجات‌غریق'],
+['sports','ورزش',
+ 'فوتبال|والیبال|بسکتبال|شنا|دوچرخه‌سواری|کشتی|بوکس|تنیس|اسکی|وزنه‌برداری|طناب‌زنی|پینگ‌پنگ|دویدن|کاراته|یوگا|اسب‌سواری|بولینگ|گلف|کوهنوردی|طناب‌کشی',
+ 'تکواندو|جودو|بدمینتون|هندبال|واترپلو|ژیمناستیک|شیرجه|تیراندازی با کمان|شمشیربازی|پرش ارتفاع|پرتاب دیسک|پرتاب نیزه|قایقرانی|موج‌سواری|اسکیت‌برد|بیلیارد|شطرنج|دارت|پاراگلایدر|صخره‌نوردی',
+ 'چوگان|راگبی|بیسبال|کریکت|پرش با نیزه|دوی با مانع|دوی امدادی|ماراتن|ورزش سه‌گانه|کرلینگ|هاکی روی یخ|کبدی|فرمول یک|کشتی کج|شنای پروانه|پرتاب وزنه|پرتاب چکش|ورزش زورخانه‌ای|بدنسازی|سورتمه‌سواری'],
+['things','اشیا',
+ 'تلفن|عینک|چتر|قیچی|مسواک|ساعت|کلید|لیوان|کتاب|صندلی|تلویزیون|شانه|توپ|چکش|جارو|بالش|سشوار|چمدان|شمع|آینه',
+ 'اتو|جاروبرقی|یخچال|ماشین لباسشویی|پنکه|دوربین عکاسی|چرخ خیاطی|نردبان|ترازو|قطب‌نما|ذره‌بین|آسانسور|عصا|کنترل تلویزیون|پیانو|گیتار|چرخ گوشت|سماور|میکروفون|کپسول آتش‌نشانی',
+ 'ساعت شنی|تلسکوپ|میکروسکوپ|گرامافون|چرخ‌دنده|دماسنج|پریز برق|سنجاق قفلی|منگنه|چوب‌لباسی|تله‌موش|آبکش|خودنویس|گاوصندوق|چتر نجات|دستگاه خودپرداز|بادبزن|ماشین حساب|فلاسک چای|دریل'],
+['foods','خوراکی‌ها',
+ 'پیتزا|بستنی|موز|هندوانه|تخم‌مرغ|سیب|کباب|ساندویچ|چای|نان|ماست|ماکارونی|پفک|سیب‌زمینی سرخ‌کرده|انار|آدامس|کیک تولد|پیاز|ذرت|برنج',
+ 'قورمه‌سبزی|آبگوشت|آش رشته|کله‌پاچه|فسنجان|کشک بادمجان|ته‌دیگ|لواشک|نارگیل|آناناس|پشمک|همبرگر|سوپ جو|تخمه آفتابگردان|باقالی‌پلو|کوفته تبریزی|شله‌زرد|لبو|آلبالو|عسل',
+ 'فالوده شیرازی|میرزاقاسمی|سوهان قم|گز اصفهان|ته‌چین|حلیم بادمجان|دلمه برگ مو|خاویار|زعفران|سیرترشی|کاچی|سمنو|باسلوق|سوشی|زرشک‌پلو با مرغ|رب گوجه‌فرنگی|نان سنگک|چای نبات|یخ در بهشت|زولبیا بامیه'],
+['people','شخصیت‌های معروف',
+ 'چارلی چاپلین|مستر بین|علی دایی|مایکل جکسون|لیونل مسی|کریستیانو رونالدو|رستم|سیندرلا|سفیدبرفی|بابانوئل|عمو نوروز|حاجی فیروز|شرلوک هلمز|تارزان|زورو|پینوکیو|پسر شجاع|بروس لی|جومونگ|شنل‌قرمزی',
+ 'آلبرت اینشتین|ناپلئون بناپارت|محمدعلی کلی|غلامرضا تختی|مهران مدیری|رضا عطاران|عادل فردوسی‌پور|حسین رضازاده|کوروش کبیر|حافظ|فردوسی|مونالیزا|کلئوپاترا|ایلان ماسک|استیو جابز|نیوتن|جناب خان|ملانصرالدین|دراکولا|پله',
+ 'ابوعلی سینا|خیام|مولانا|سعدی|امیرکبیر|نادرشاه|آرش کمانگیر|محمدرضا شجریان|مریم میرزاخانی|لئوناردو داوینچی|ونسان ون‌گوگ|بتهوون|ویلیام شکسپیر|نلسون ماندلا|مهاتما گاندی|ماری کوری|نیکولا تسلا|عباس کیارستمی|سهراب سپهری|کریستف کلمب'],
+['proverbs','ضرب‌المثل‌ها',
+ 'یک دست صدا ندارد|دیوار موش دارد، موش هم گوش دارد|جوجه را آخر پاییز می‌شمارند|با یک گل بهار نمی‌شود|با یک دست نمی‌شود دو تا هندوانه برداشت|شتر دیدی، ندیدی|ماهی را هر وقت از آب بگیری تازه است|آش نخورده و دهان سوخته|مارگزیده از ریسمان سیاه و سفید می‌ترسد|گربه دستش به گوشت نمی‌رسد، می‌گوید بو می‌دهد|موش توی سوراخ نمی‌رفت، جارو به دمش می‌بست|کبوتر با کبوتر، باز با باز|خواستن توانستن است|از تو حرکت، از خدا برکت|شتر در خواب بیند پنبه‌دانه|هر که بامش بیش، برفش بیشتر|آب که از سر گذشت، چه یک وجب چه صد وجب|کوه به کوه نمی‌رسد، آدم به آدم می‌رسد|سنگ بزرگ علامت نزدن است|آب در کوزه و ما تشنه‌لبان می‌گردیم',
+ 'آشپز که دو تا شد، آش یا شور می‌شود یا بی‌نمک|نابرده رنج گنج میسر نمی‌شود|سالی که نکوست از بهارش پیداست|کار نیکو کردن از پر کردن است|دو صد گفته چون نیم کردار نیست|عجله کار شیطان است|از هر دست بدهی، از همان دست می‌گیری|قطره قطره جمع گردد، وانگهی دریا شود|چاه‌کن همیشه ته چاه است|یک سوزن به خودت بزن، یک جوالدوز به مردم|تخم‌مرغ دزد، شتر دزد می‌شود|مرغ همسایه غاز است|دروغگو کم‌حافظه است|زبان سرخ سر سبز می‌دهد بر باد|پایت را به اندازه گلیمت دراز کن|کلاغ خواست راه رفتن کبک را یاد بگیرد، راه رفتن خودش را هم فراموش کرد|از کوزه همان برون تراود که در اوست|نوش‌دارو پس از مرگ سهراب|هر گردی گردو نیست|مهمان حبیب خداست',
+ 'کوزه‌گر از کوزه شکسته آب می‌خورد|بار کج به منزل نمی‌رسد|ترک عادت موجب مرض است|فلفل نبین چه ریزه، بشکن ببین چه تیزه|هر چه سنگ است مال پای لنگ است|مگر پول علف خرس است؟|سرکه نقد به از حلوای نسیه|گندم از گندم بروید، جو ز جو|نه سیخ بسوزد نه کباب|خودکرده را تدبیر نیست|سحرخیز باش تا کامروا باشی|تب تند زود عرق می‌کند|کاسه داغ‌تر از آش|دوری و دوستی|جواب ابلهان خاموشی است|عاقبت جوینده یابنده بود|به روباه گفتند شاهدت کیست، گفت دمم|خر ما از کرگی دم نداشت|هر که طاووس خواهد، جور هندوستان کشد|دیگ به دیگ می‌گوید رویت سیاه'],
+['places','مکان‌ها',
+ 'مدرسه|بیمارستان|پارک|سینما|مسجد|فرودگاه|رستوران|استخر|ساحل|باغ‌وحش|نانوایی|کتابخانه|سوپرمارکت|آشپزخانه|حمام|جنگل|استادیوم|تالار عروسی|هتل|پمپ بنزین',
+ 'برج ایفل|برج میلاد|برج آزادی|تخت جمشید|اهرام مصر|شهربازی|موزه|زندان|کلانتری|ایستگاه مترو|کویر لوت|غار علی‌صدر|کوه دماوند|دریای خزر|خلیج فارس|بانک|سیرک|داروخانه|گاوداری|آرایشگاه',
+ 'سی‌وسه‌پل|میدان نقش جهان|حافظیه|دیوار چین|برج پیزا|مجسمه آزادی|قطب جنوب|جنگل آمازون|آبشار نیاگارا|دادگاه|سفارت|چاپخانه|پالایشگاه نفت|ایستگاه فضایی|اتاق عمل|اتاق فرار|بازار بزرگ تهران|پشت‌بام|کاروان‌سرا|زیردریایی'],
+['daily','فعالیت‌های روزمره',
+ 'مسواک زدن|خوابیدن|رانندگی|غذا خوردن|دوش گرفتن|ظرف شستن|لباس پوشیدن|آشپزی کردن|تلفن زدن|کتاب خواندن|جارو کردن|اتو کشیدن|خرید کردن|مو شانه کردن|سلفی گرفتن|چای ریختن|بستن بند کفش|گریه کردن|عطسه کردن|تایپ کردن',
+ 'آب دادن به گلدان‌ها|پهن کردن لباس روی بند|پوست کندن پیاز|عوض کردن پوشک بچه|اصلاح صورت|لاک زدن|پختن نیمرو|ایستادن در صف نانوایی|گرفتن ناخن|پاک کردن شیشه|دویدن دنبال اتوبوس|تاکسی گرفتن|خواباندن بچه|باد زدن لاستیک دوچرخه|بیرون بردن زباله|چانه زدن در بازار|واکس زدن کفش|عوض کردن لامپ|بستن ساک سفر|روشن کردن زغال منقل',
+ 'گشتن دنبال کلید گم‌شده|جا ماندن از قطار|گیر کردن در آسانسور|پنچرگیری ماشین|پارک دوبل کردن|خواب ماندن از سر کار|پرداخت قبض|تعویض روغن ماشین|خانه‌تکانی عید|چیدن سفره هفت‌سین|جلسه آنلاین|فراموش کردن رمز کارت|تمام شدن شارژ موبایل|سوختن غذا روی گاز|رفتن برق وسط فیلم|نخ کردن سوزن|آزمایش خون دادن|امتحان رانندگی|نصب پرده|اسباب‌کشی'],
+['idioms','اصطلاحات فارسی',
+ 'شاخ درآوردن|کلاه سر کسی گذاشتن|پا توی کفش کسی کردن|گل کاشتن|آب شدن از خجالت|از کوره در رفتن|دل به دریا زدن|زیر آب کسی را زدن|گوش به زنگ بودن|خالی بستن|چشم زدن|دست به سیاه و سفید نزدن|سر کار گذاشتن|دهن‌لق|مو به تن سیخ شدن|دست از پا درازتر|با دم شیر بازی کردن|زبان درآوردن|پشت گوش انداختن|گربه رقصاندن',
+ 'آب زیر کاه|هندوانه زیر بغل گذاشتن|خود را به موش‌مردگی زدن|پنبه کسی را زدن|آتش‌بیار معرکه|سنگ روی یخ شدن|دسته‌گل به آب دادن|نان به نرخ روز خوردن|کاسه‌ای زیر نیم‌کاسه بودن|از دماغ فیل افتادن|یک کلاغ، چهل کلاغ|روی ابرها بودن|دست‌وپاچلفتی|قند توی دل آب شدن|مثل سگ و گربه بودن|سر از پا نشناختن|چوب لای چرخ گذاشتن|خون کسی را در شیشه کردن|زهره‌ترک شدن|شکم را صابون زدن',
+ 'کفگیر به ته دیگ خوردن|آب از آب تکان نخوردن|سبیل کسی را چرب کردن|ماست‌ها را کیسه کردن|خر بیار و باقالی بار کن|کشک خود را ساییدن|از آب گل‌آلود ماهی گرفتن|دو قورت و نیمش باقی است|پته کسی را روی آب ریختن|حنایش رنگی ندارد|فیلش یاد هندوستان کرده|آب در هاون کوبیدن|دنبال نخود سیاه فرستادن|شیر تو شیر|نمک خوردن و نمکدان شکستن|کبکش خروس می‌خواند|کلاه خود را قاضی کردن|گاوش زاییده|دست پیش گرفتن که پس نیفتد|سنگ کسی را به سینه زدن'],
+['funny','موضوعات خنده‌دار',
+ 'سر خوردن روی پوست موز|خروپف کردن|رقصیدن بابا وسط عروسی|ترسیدن از سوسک|راه رفتن با کفش پاشنه‌بلند|گیر کردن زیپ شلوار|قلقلک دادن|سکسکه کردن|آواز خواندن زیر دوش|خوردن لیموترش|خمیازه کشیدن سر کلاس|بچه لوس|دویدن دنبال مرغ|آدامس چسبیده به مو|پا گذاشتن روی لگو|جوراب لنگه‌به‌لنگه|سلام کردن به آدم اشتباهی|افتادن از تخت|افتادن موبایل توی توالت|خوابیدن با دهان باز',
+ 'دعوا با پشه وسط شب|رژیم گرفتن جلوی شیرینی|مامان با دمپایی|تعارف تکه‌پاره کردن|گربه‌ای که از آینه می‌ترسد|یواشکی غذا خوردن نصفه‌شب|راننده عصبانی در ترافیک|خندیدن وسط مجلس ختم|تو دادن شکم برای عکس|کشیدن دری که باید هلش داد|دست تکان دادن برای کسی که با تو نبود|سوختن زبان با چای داغ|گم کردن عینکی که روی سر است|بیدار شدن با موهای سیخ‌سیخی|پدربزرگ و گوشی هوشمند|بوی جوراب همکلاسی|رقص با جاروبرقی|شوخی بی‌مزه|اولین روز باشگاه|باز نشدن در شیشه خیارشور',
+ 'روح خجالتی|زامبی گیاه‌خوار|دزد ناشی|خواستگاری با شلوار پاره|سوسک در عروسی|ربات عاشق|مومیایی با گلودرد|خون‌آشامی که از خون می‌ترسد|فیل بندباز|پنگوئن در کویر|سوپرمن سرماخورده|آدم فضایی در صف نانوایی|مرغی که پرواز یاد می‌گیرد|آدم‌برفی در سونا|دزد دریایی دریازده|شیر ترسو|جن در مترو|گاو موتورسوار|مجسمه‌ای که خارشش گرفته|شعبده‌بازی که کبوترش فرار کرده']
+];
+const LEVELS = ['ترکیبی','آسان','متوسط','سخت'], TIMES = [30,60,90,120,180], MAX_ROUNDS = 20;
+const WORDS = CATS.flatMap(([c,,...lv]) => lv.flatMap((s,i) => s.split('|').map(w => ({w,c,l:i+1}))));
+const catName = id => (CATS.find(c => c[0] === id) || ['',''])[1];
+
+/* ---------- وضعیت و ذخیره روی دستگاه ---------- */
+const KEY = 'pantomime-fa-v1';
+const fresh = () => ({phase:'setup', names:['','',''], sound:true, seen:[], game:null,
+  set:{rounds:3, time:90, level:0, cats:CATS.map(c => c[0])}});
+let canSave = true;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); canSave = true } catch { canSave = false } };
+const load = () => {
+  const d = fresh();
+  try {
+    const o = JSON.parse(localStorage.getItem(KEY));
+    if (!o || !o.set) return d;
+    const s = o.set;
+    d.names = d.names.map((_, i) => String(o.names?.[i] ?? '').slice(0, 16));
+    d.sound = o.sound !== false;
+    d.seen = Array.isArray(o.seen) ? o.seen : [];
+    d.set.rounds = Math.min(MAX_ROUNDS, Math.max(1, s.rounds | 0));
+    if (TIMES.includes(s.time)) d.set.time = s.time;
+    if ([0,1,2,3].includes(s.level)) d.set.level = s.level;
+    if (Array.isArray(s.cats)) d.set.cats = s.cats.filter(catName);
+    const g = o.game;
+    if (g && Array.isArray(g.log) && Array.isArray(g.used) && g.timer && ['handoff','reveal','play','end'].includes(o.phase)) {
+      d.game = g; d.phase = o.phase;
+      /* بعد از رفرش، کلمه بدون لمس دوباره روی صفحه نمی‌آید */
+      if (d.phase === 'reveal') d.phase = 'handoff';
+      if (d.phase === 'play' && !g.word) d.phase = 'handoff';
+    }
+  } catch {}
+  return d;
+};
+let S = load();
+
+/* ---------- منطق بازی ---------- */
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const uniq = a => [...new Set(a)];
+const nameOf = i => S.names[i].trim() || 'بازیکن ' + fa(i + 1);
+const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const N = i => esc(nameOf(i));
+const poolOf = s => WORDS.filter(w => s.cats.includes(w.c) && (!s.level || w.l === s.level));
+const turns = () => S.set.rounds * 3;
+const actor = () => S.game.log.length % 3;
+const others = a => [0,1,2].filter(i => i !== a);
+const unused = () => { const u = new Set(S.game.used); return poolOf(S.set).filter(w => !u.has(w.w)) };
+/* تعویض فقط وقتی مجاز است که برای نوبت‌های بعدی کلمه تکراری لازم نشود */
+const canSwap = () => unused().length > turns() - S.game.log.length - 1;
+
+function draw(level) {
+  const g = S.game;
+  let pool = unused();
+  if (!pool.length) { const u = new Set(g.used); pool = WORDS.filter(w => !u.has(w.w)) }
+  if (level && pool.some(w => w.l === level)) pool = pool.filter(w => w.l === level);
+  /* کلمه‌های بازی‌های قبلی تا جای ممکن دوباره نمی‌آیند */
+  const seen = new Set(S.seen);
+  let from = pool.filter(w => !seen.has(w.w));
+  if (!from.length) { const p = new Set(pool.map(w => w.w)); S.seen = S.seen.filter(t => !p.has(t)); from = pool }
+  const l = rnd(uniq(from.map(w => w.l))); from = from.filter(w => w.l === l);
+  const c = rnd(uniq(from.map(w => w.c))); from = from.filter(w => w.c === c);
+  g.word = rnd(from); g.used.push(g.word.w); S.seen.push(g.word.w);
+}
+const table = () => [0,1,2].map(i => {
+  const L = S.game.log, won = L.filter(t => t.g !== null);
+  return {i, pts: won.reduce((s,t) => s + (t.a === i || t.g === i ? t.l : 0), 0),
+    acts: won.filter(t => t.a === i).length, tried: L.filter(t => t.a === i).length, hits: won.filter(t => t.g === i).length};
+});
+const left = () => { const t = S.game.timer; return Math.max(0, t.end ? t.end - Date.now() : t.left) };
+const running = () => S.phase === 'play' && !!S.game.timer.end && left() > 0;
+const pause = () => { S.game.timer = {left:left(), end:null} };
+const resume = () => { const l = left(); if (l > 0) S.game.timer = {left:l, end:Date.now() + l} };
+const newGame = () => { S.game = {log:[], used:[], word:null, timer:{left:0, end:null}}; go('handoff') };
+
+/* ---------- صدا و روشن ماندن صفحه ---------- */
+let ac, wl;
+const unlock = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}) } catch {} };
+const beep = (...notes) => { if (!S.sound || ac?.state !== 'running') return;
+  for (const [f, at, len] of notes) { const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + at;
+    o.frequency.value = f; o.type = 'triangle'; v.gain.setValueAtTime(.5, t); v.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len) } };
+const wake = async on => { try {
+  if (on && (!wl || wl.released)) wl = await navigator.wakeLock.request('screen');
+  if (!on && wl) { const w = wl; wl = null; await w.release() } } catch {} };
+
+/* ---------- تصویر پانتومیم‌باز ---------- */
+const mime = () => {
+  const arm = d => `<path d="${d}" stroke="#141210" stroke-width="32"/><path d="${d}" stroke="#fff" stroke-width="26"/><path d="${d}" stroke="#141210" stroke-width="26" stroke-dasharray="10 11"/>`;
+  const hand = (x, k) => `<g transform="translate(${x} 92) scale(${k} 1)">${['#141210 15','#fff 9'].map(s => { const [c, w] = s.split(' ');
+    return `<g stroke="${c}" stroke-width="${w}"><path d="M-13 0L-18-27M-4-3L-6-34M6-3L7-33M14 1L19-25M15 12L29 2"/><rect x="-13" y="-4" width="27" height="25" rx="9" fill="${c}"/></g>` }).join('')}</g>`;
+  return `<svg viewBox="0 0 260 250" role="img" aria-label="پانتومیم‌باز" fill="none" stroke-linecap="butt" stroke-linejoin="round">
+<defs><clipPath id="body"><path d="M78 260V190Q80 162 112 158H148Q180 162 182 190V260Z"/></clipPath></defs>
+${arm('M88 182Q48 196 38 118')}${arm('M172 182Q212 196 222 118')}
+<g clip-path="url(#body)"><path fill="#fff" d="M70 150h120v110H70z"/><path stroke="#141210" stroke-width="10" d="M70 178h120M70 199h120M70 220h120M70 241h120"/></g>
+<path d="M78 260V190Q80 162 112 158H148Q180 162 182 190V260" stroke="#141210" stroke-width="4"/>
+<path fill="#fff" stroke="#141210" stroke-width="4" d="M116 136h28v26q-14 12-28 0z"/>
+<path fill="var(--s)" stroke="#141210" stroke-width="4" d="M106 156q24 16 48 0l5 12q-29 18-58 0zM134 172l16 24 9-13 4-12z"/>
+<path fill="#fff" stroke="#141210" stroke-width="4" d="M130 42c30 0 43 21 42 49s-19 55-42 55-41-27-42-55 12-49 42-49z"/>
+<path fill="#e9e4df" d="M152 48c14 8 19 24 18 43s-14 44-32 52c12-16 22-60 14-95z"/>
+<path fill="#141210" d="M80 62c-8-22 22-42 56-42s54 16 48 36c-3 9-20 4-50 4s-48 14-54 2zM134 8h7l2 14h-9z"/>
+<g fill="#141210"><path d="M112 78l5 15-5 15-5-15zM149 78l5 15-5 15-5-15z"/><circle cx="112" cy="93" r="7"/><circle cx="149" cy="93" r="7"/></g>
+<g fill="#fff"><circle cx="114" cy="90" r="2.4"/><circle cx="151" cy="90" r="2.4"/></g>
+<path stroke="#141210" stroke-width="4" stroke-linecap="round" d="M102 73q9-9 18-3M141 70q9-6 18 3M131 96l-4 14 6 1"/>
+<path fill="#cf2338" d="M118 122q6-6 12-2 6-4 12 2-12 14-24 0z"/>
+<g stroke-linecap="round">${hand(38, -1)}${hand(222, 1)}</g></svg>`;
+};
+
+/* ---------- صفحه‌ها ---------- */
+const app = document.getElementById('app'), menu = document.getElementById('menu');
+const $ = id => document.getElementById(id);
+const bar = () => `<div class="bar"><span>دور ${fa(Math.floor(S.game.log.length / 3) + 1)} از ${fa(S.set.rounds)}</span><button data-act="menu">توقف و منو</button></div>`;
+const both = t => `${N(t.a)} و ${N(t.g)} هر کدام ${fa(t.l)} امتیاز گرفتند`;
+const undoBtn = `<button class="quiet" data-act="undo">اشتباه ثبت شد؟ برگرد و اصلاح کن</button>`;
+
+const VIEWS = {
+setup: () => `
+<header class="top none"><h1 tabindex="-1">پانتومیم<br>سه‌نفره</h1>${mime()}</header>
+<fieldset><legend>نام بازیکنان</legend>
+${[0,1,2].map(i => `<label class="name p${i}"><b>${fa(i + 1)}</b><input id="name${i}" data-name="${i}" value="${esc(S.names[i])}" placeholder="بازیکن ${fa(i + 1)}" aria-label="نام بازیکن ${fa(i + 1)}" maxlength="16" autocomplete="off" autocorrect="off" enterkeyhint="${i < 2 ? 'next' : 'done'}"></label>`).join('')}
+<p class="err" id="nameErr" role="alert" hidden>نام بازیکنان باید با هم فرق داشته باشد.</p></fieldset>
+<fieldset><legend>تعداد دورها</legend>
+<div class="step"><button data-act="more" id="more" aria-label="یک دور بیشتر">+</button><output id="rounds" aria-live="polite"></output><button data-act="less" id="less" aria-label="یک دور کمتر">−</button></div></fieldset>
+<fieldset><legend>زمان هر نوبت (ثانیه)</legend><div class="opts five">
+${TIMES.map(t => `<label><input type="radio" name="time" id="time${t}" value="${t}"${S.set.time === t ? ' checked' : ''}>${fa(t)}</label>`).join('')}</div></fieldset>
+<fieldset><legend>سطح سختی</legend><div class="opts four">
+${[1,2,3,0].map(l => `<label><input type="radio" name="level" id="level${l}" value="${l}"${S.set.level === l ? ' checked' : ''}>${LEVELS[l]}<small>${l ? fa(l) + ' امتیاز' : '۱ تا ۳'}</small></label>`).join('')}</div></fieldset>
+<fieldset aria-label="دسته‌بندی کلمات"><div class="row catrow"><h2>دسته‌بندی کلمات</h2><button class="quiet" data-act="allCats" id="allCats"></button></div><div class="opts two">
+${CATS.map(([c, n]) => `<label><input type="checkbox" name="cat" id="cat-${c}" value="${c}"${S.set.cats.includes(c) ? ' checked' : ''}>${n}</label>`).join('')}</div></fieldset>
+<details><summary>قوانین بازی</summary><ul>
+<li>هر دور سه نوبت دارد و در هر نوبت یک نفر بدون حرف زدن کلمه را اجرا می‌کند.</li>
+<li>دو نفر دیگر حدس می‌زنند. با حدس درست، اجراکننده و حدس‌زننده هر دو امتیاز کلمه را می‌گیرند.</li>
+<li>کلمه آسان ۱، متوسط ۲ و سخت ۳ امتیاز دارد.</li>
+<li>اگر کسی حدس نزند، هیچ‌کس امتیاز نمی‌گیرد.</li></ul></details>
+<claude-share></claude-share>
+<div class="go"><p id="status" role="status"></p><button class="big" id="start" data-act="start">شروع بازی</button></div>`,
+
+handoff: () => { const a = actor(), t = S.game.log.at(-1); return `${bar()}
+${t ? `<div class="last" role="status"><b>«${esc(t.w)}»</b><br>${t.g === null ? 'هیچ‌کس حدس نزد؛ امتیازی ثبت نشد.' : both(t) + '.'}${S.game.word ? '' : '<br>' + undoBtn}</div>` : ''}
+<div class="who"><p>نوبت اجرا؛ گوشی را بدهید به</p><h1 tabindex="-1">${N(a)}</h1></div>
+<div class="pic">${mime()}</div>
+<div class="score" aria-label="امتیازها">${table().map(r => `<div><span>${N(r.i)}</span><b>${fa(r.pts)}</b></div>`).join('')}</div>
+<div class="act"><button class="big" data-act="reveal">نمایش کلمه</button><p>فقط ${N(a)} به صفحه نگاه کند.</p></div>` },
+
+reveal: () => { const w = S.game.word, n = w.w.length, ok = canSwap(); return `${bar()}
+<div class="word"><div class="tag"><span>${catName(w.c)}</span><span>${LEVELS[w.l]}، ${fa(w.l)} امتیاز</span></div>
+<h1 tabindex="-1" class="${n <= 9 ? 's1' : n <= 20 ? 's2' : 's3'}">${esc(w.w)}</h1>
+<button data-act="swap"${ok ? '' : ' disabled'}>${ok ? 'کلمه را عوض کن' : 'کلمه دیگری نمانده'}</button></div>
+<div class="act"><p>با زدن شروع، کلمه پنهان می‌شود و ${fa(S.set.time)} ثانیه وقت دارید.</p><button class="big" data-act="play">شروع</button></div>` },
+
+play: () => { const a = actor(); return `${bar()}
+<div class="actor p${a}">${N(a)} اجرا می‌کند</div>
+<div class="clock"><svg viewBox="0 0 200 200" aria-hidden="true" fill="none" stroke-width="16"><circle cx="100" cy="100" r="90" stroke="var(--soft)"/><circle id="ring" class="p${a}" cx="100" cy="100" r="90" stroke="var(--p)" pathLength="100" stroke-dasharray="100" transform="rotate(-90 100 100)"/></svg>
+<div role="timer"><b id="time"></b><span id="note"></span></div><div id="word" hidden></div></div>
+<div class="pair"><button data-act="pause" id="pauseBtn"></button><button data-act="peek" id="peek">دیدن دوباره کلمه</button></div>
+<div class="judge"><h2 id="ask">چه کسی درست حدس زد؟</h2>
+<div class="pair">${others(a).map(i => `<button class="p${i}${nameOf(i).length > 9 ? ' long' : ''}" data-act="hit" data-i="${i}">${N(i)}</button>`).join('')}</div>
+<button class="alt" data-act="miss">هیچ‌کس حدس نزد</button></div>` },
+
+end: () => { const T = table().sort((x, y) => y.pts - x.pts), top = T[0].pts, W = T.filter(r => r.pts === top), g = S.game;
+  const title = !top ? 'مساوی! هیچ‌کس امتیازی نگرفت' : W.length === 3 ? 'هر سه نفر مساوی شدید!' : W.length === 2 ? `${N(W[0].i)} و ${N(W[1].i)} با هم برنده شدند!` : `${N(W[0].i)} برنده شد!`;
+  return `<header class="win ${W.length === 1 ? 'p' + W[0].i : 'none'}"><h1 tabindex="-1">${title}</h1>${mime()}</header>
+<div><table><thead><tr><th>بازیکن</th><th>امتیاز</th><th>اجرای موفق</th><th>حدس صحیح</th></tr></thead><tbody>
+${T.map(r => `<tr><td class="p${r.i}"><i></i>${N(r.i)}</td><td class="pts">${fa(r.pts)}</td><td>${fa(r.acts)} از ${fa(r.tried)}</td><td>${fa(r.hits)}</td></tr>`).join('')}</tbody></table>
+${g.word || !g.log.length ? '' : undoBtn}
+<details><summary>کلمه‌های این بازی</summary><ul class="log">${g.log.map(t => `<li><b>${esc(t.w)}</b><span>اجرا: ${N(t.a)}. ${t.g === null ? 'کسی حدس نزد.' : `حدس: ${N(t.g)}، ${fa(t.l)} امتیاز.`}</span></li>`).join('')}</ul></details></div>
+<div class="done"><button class="big" data-act="again">بازی دوباره با همین تنظیمات</button><button data-act="setup">تغییر بازیکنان و تنظیمات</button></div>` }
+};
+
+/* ---------- نمایش ---------- */
+let lockUntil = 0, peekTimer, lastSec = null, overShown = false;
+function go(phase) { S.phase = phase; lockUntil = performance.now() + 450; render(); app.querySelector('h1')?.focus({preventScroll:true}); scrollTo(0, 0) }
+function render() {
+  save(); clearTimeout(peekTimer); lastSec = null; overShown = S.phase === 'play' && left() <= 0;
+  app.innerHTML = VIEWS[S.phase]();
+  document.body.className = S.phase === 'handoff' ? 'stage p' + actor() : '';
+  if (S.phase === 'setup') status();
+  if (S.phase === 'play') tick();
+  wake(S.phase === 'reveal' || S.phase === 'play');
+}
+function status() {
+  const s = S.set, have = poolOf(s).length, need = turns(), max = Math.floor(have / 3), all = s.cats.length === CATS.length;
+  const same = uniq([0,1,2].map(nameOf)).length < 3;
+  $('rounds').textContent = fa(s.rounds) + ' دور';
+  $('less').disabled = s.rounds <= 1; $('more').disabled = s.rounds >= MAX_ROUNDS;
+  $('allCats').textContent = all ? 'برداشتن همه' : 'انتخاب همه';
+  $('nameErr').hidden = !same;
+  const st = $('status');
+  st.className = same || have < need ? 'err' : '';
+  if (same) st.textContent = 'نام دو بازیکن یکی است.';
+  else if (!have) st.textContent = 'حداقل یک دسته‌بندی انتخاب کنید.';
+  else if (have < need) st.innerHTML = `${fa(s.rounds)} دور ${fa(need)} کلمه لازم دارد، ولی این انتخاب ${fa(have)} کلمه دارد. <button data-act="fit">${fa(max)} دور بازی کنیم</button>`;
+  else st.textContent = `${fa(need)} نوبت، ${fa(have)} کلمه آماده` + (canSave ? '' : '. این مرورگر اجازه ذخیره نمی‌دهد؛ صفحه را رفرش نکنید.');
+  $('start').disabled = same || have < need;
+}
+function tick() {
+  if (S.phase !== 'play') return;
+  const ms = left(), sec = Math.ceil(ms / 1000), over = ms <= 0, on = !!S.game.timer.end;
+  document.body.classList.toggle('over', over); document.body.classList.toggle('hot', sec <= 10);
+  $('time').textContent = over ? 'وقت تمام شد' : fa(Math.floor(sec / 60)) + ':' + fa(String(sec % 60).padStart(2, '0'));
+  $('ring').style.strokeDashoffset = 100 - ms / S.set.time / 10;
+  $('note').textContent = over ? '' : on ? '' : 'متوقف شده';
+  $('pauseBtn').textContent = on || over ? 'توقف تایمر' : 'ادامه تایمر'; $('pauseBtn').disabled = over;
+  if (on && !over && sec <= 5 && lastSec !== null && sec !== lastSec) beep([880, 0, .12]);
+  lastSec = sec;
+  if (over && !overShown) { overShown = true; pause(); save(); beep([520, 0, .35], [420, .35, .35], [300, .7, .8]); try { navigator.vibrate?.([300, 120, 300]) } catch {} }
+}
+function score(guesser) {
+  const g = S.game, w = g.word;
+  g.log.push({w:w.w, c:w.c, l:w.l, a:actor(), g:guesser, left:left()});
+  g.word = null; g.timer = {left:0, end:null};
+  if (guesser !== null) beep([660, 0, .15], [990, .14, .3]);
+  go(g.log.length >= turns() ? 'end' : 'handoff');
+}
+
+let resumeAfterMenu = false;
+const ACTS = {
+  more() { S.set.rounds++; save(); status() },
+  less() { S.set.rounds--; save(); status() },
+  fit() { S.set.rounds = Math.floor(poolOf(S.set).length / 3); save(); status(); $('start').focus() },
+  allCats() { const on = S.set.cats.length < CATS.length; document.querySelectorAll('[name=cat]').forEach(x => x.checked = on); S.set.cats = on ? CATS.map(c => c[0]) : []; save(); status() },
+  start: newGame, again: newGame,
+  setup() { S.game = null; go('setup') },
+  reveal() { if (!S.game.word) draw(); go('reveal') },
+  swap() { if (canSwap()) { draw(S.game.word.l); render() } },
+  play() { const ms = S.set.time * 1000; S.game.timer = {left:ms, end:Date.now() + ms}; go('play') },
+  pause() { running() ? pause() : resume(); save(); tick() },
+  /* کلمه سه ثانیه جای تایمر می‌آید تا دکمه‌ها جابه‌جا نشوند */
+  peek() { clearTimeout(peekTimer); const show = $('word').hidden; peeking(show); if (show) peekTimer = setTimeout(peeking, 3000, false) },
+  hit(b) { score(+b.dataset.i) },
+  miss() { score(null) },
+  undo() { const g = S.game, t = g.log.pop(); g.word = {w:t.w, c:t.c, l:t.l}; g.timer = {left:t.left, end:null}; go('play') },
+  menu() { resumeAfterMenu = running(); if (resumeAfterMenu) { pause(); save(); tick() }
+    $('finishBtn').hidden = !S.game.log.length; soundLabel(); menu.showModal() },
+  closeMenu() { menu.close() },
+  sound() { S.sound = !S.sound; save(); soundLabel(); beep([660, 0, .15]) },
+  finish() { resumeAfterMenu = false; menu.close(); go('end') },
+  quit() { resumeAfterMenu = false; menu.close(); ACTS.setup() }
+};
+const peeking = on => { if (!$('word')) return; $('word').textContent = on ? S.game.word.w : ''; $('word').hidden = !on; $('peek').textContent = on ? 'پنهان کردن کلمه' : 'دیدن دوباره کلمه' };
+const soundLabel = () => { $('soundBtn').textContent = S.sound ? 'صدا روشن است؛ خاموش کن' : 'صدا خاموش است؛ روشن کن' };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  /* ضربه دوم ناخواسته، دکمه صفحه بعد را فعال نمی‌کند */
+  if (performance.now() < lockUntil) return;
+  ACTS[b.dataset.act](b);
+});
+document.addEventListener('pointerdown', unlock);
+document.addEventListener('pointerup', unlock);
+app.addEventListener('input', e => { const i = e.target.dataset.name; if (i) { S.names[i] = e.target.value; save(); status() } });
+app.addEventListener('keydown', e => { const i = e.target.dataset.name; if (i && e.key === 'Enter') { e.preventDefault(); const n = $('name' + (+i + 1)); n ? n.focus() : e.target.blur() } });
+app.addEventListener('change', e => { const t = e.target;
+  if (t.name === 'time') S.set.time = +t.value;
+  else if (t.name === 'level') S.set.level = +t.value;
+  else if (t.name === 'cat') S.set.cats = [...document.querySelectorAll('[name=cat]:checked')].map(x => x.value);
+  else return;
+  save(); status() });
+menu.addEventListener('close', () => { if (resumeAfterMenu) { resumeAfterMenu = false; resume(); save(); tick() } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); wake(S.phase === 'reveal' || S.phase === 'play') } });
+setInterval(tick, 200);
+try { render() } catch { S = fresh(); render() }
+}
+</script>
+</body>
+</html>
