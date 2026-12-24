@@ -376,15 +376,23 @@ const actor = () => S.game.log.length % 3;
 const others = a => [0,1,2].filter(i => i !== a);
 /* کلمه‌ای که یک بار آمده، در این بازی و بازی‌های بعدی دیگر نمی‌آید */
 const unused = () => { const u = new Set([...S.seen, ...(S.game?.used || [])]); return poolOf(S.set).filter(w => !u.has(w.w)) };
-const enough = () => unused().length >= turns();
+/* هر نفر در طول بازی، هر موضوع را با هر سختی فقط یک بار برمی‌دارد */
+const took = (i, c, l) => S.game.log.some(t => t.a === i && t.c === c && t.l === l);
+/* کلمه‌هایی که اجراکننده فعلی هنوز می‌تواند سراغشان برود. فقط در بازی نیمه‌تمام نسخه‌های قبلی ممکن است چیزی نماند */
+const free = () => { const W = unused(), F = W.filter(w => !took(actor(), w.c, w.l)); return F.length ? F : W };
+/* ترکیب‌های موضوع و سختی که برای هر سه نفر کلمه دارند. دورها از این بیشتر نمی‌شود تا هیچ‌کس وسط بازی بی‌انتخاب نماند */
+const slots = words => { const n = {}; for (const w of words) n[w.c + w.l] = (n[w.c + w.l] || 0) + 1; return Object.values(n).filter(x => x >= 3).length };
+const maxRounds = () => Math.min(MAX_ROUNDS, slots(unused()));
+const enough = () => maxRounds() >= S.set.rounds;
 const matching = (c, l) => unused().filter(w => (!c || w.c === c) && (!l || w.l === l));
-/* در هر نوبت فقط یک تعویض، از همان موضوع و سختی، به شرطی که برای نوبت‌های بعدی کلمه کم نیاید */
-const canSwap = () => !S.game.swapped && matching(S.game.word.c, S.game.word.l).length > 0 && unused().length > turns() - S.game.log.length - 1;
+/* در هر نوبت فقط یک تعویض، از همان موضوع و سختی، به شرطی که برای نفرات بعدی که هنوز این ترکیب را برنداشته‌اند کلمه بماند */
+const canSwap = () => { const {c, l} = S.game.word, L = S.game.log;
+  return !S.game.swapped && matching(c, l).length > others(actor()).filter(i => !took(i, c, l) && L.filter(t => t.a === i).length < S.set.rounds).length };
 
 function draw(cat, level) {
   const g = S.game;
   let pool = matching(cat, level);
-  if (!pool.length) pool = unused();
+  if (!pool.length) pool = free();
   if (!pool.length) { const u = new Set(g.used); pool = WORDS.filter(w => !u.has(w.w)) }
   g.word = rnd(pool); g.swapped = false; g.used.push(g.word.w); S.seen.push(g.word.w);
 }
@@ -492,6 +500,7 @@ ${CATS.map(([c, n]) => `<label><input type="checkbox" name="cat" id="cat-${c}" v
 <li>دو نفر دیگر حدس می‌زنند. با حدس درست، اجراکننده امتیاز کامل کلمه را می‌گیرد و حدس‌زننده امتیاز کمتری.</li>
 <li>امتیاز اجراکننده: ${[1,2,3,4].map(l => `${LEVELS[l]} ${fa(POINTS[l])}`).join('، ')}.</li>
 <li>امتیاز حدس‌زننده: ${[1,2,3,4].map(l => `${LEVELS[l]} ${fa(GUESS[l])}`).join('، ')}.</li>
+<li>هر نفر در طول بازی، هر موضوع را با هر سختی فقط یک بار انتخاب می‌کند.</li>
 <li>در هر نوبت فقط یک بار می‌شود کلمه را عوض کرد.</li>
 <li>کلمه‌ای که یک بار آمده، در بازی‌های بعدی هم تکرار نمی‌شود.</li>
 <li>اگر وقت تمام شود یا کسی حدس نزند، هیچ‌کس امتیاز نمی‌گیرد.</li></ul></details>
@@ -508,6 +517,7 @@ ${t ? `<div class="last" role="status"><b>«${esc(t.w)}»</b><br>${t.g !== null 
 
 pick: () => { const P = S.game.pick, a = actor(); return `${bar()}
 <div class="choose"><h1 tabindex="-1">${N(a)}، انتخاب با شماست</h1>
+${S.game.log.some(t => t.a === a) ? '<p class="hint">هر موضوع را با هر سختی فقط یک بار می‌توانید بردارید؛ انتخاب‌های قبلی شما خاموش‌اند.</p>' : ''}
 ${S.set.level ? '' : `<fieldset><legend>سختی</legend><div class="opts four lv">
 ${[1,2,3,4].map(l => `<label><input type="radio" name="pl" id="pl${l}" value="${l}"${P.l === l ? ' checked' : ''}>${LEVELS[l]}<small>${fa(POINTS[l])} امتیاز</small></label>`).join('')}</div></fieldset>`}
 <fieldset><legend>موضوع</legend><div class="opts three">
@@ -554,29 +564,30 @@ function render() {
   wake(S.phase === 'reveal' || S.phase === 'play');
 }
 function status() {
-  const s = S.set, have = unused().length, total = poolOf(s).length, need = turns(), max = Math.floor(have / 3), all = s.cats.length === CATS.length;
+  const s = S.set, have = unused().length, need = turns(), max = maxRounds(), cap = slots(poolOf(s)), short = max < s.rounds, all = s.cats.length === CATS.length;
   const same = uniq([0,1,2].map(nameOf)).length < 3;
   $('rounds').textContent = fa(s.rounds) + ' دور';
   $('less').disabled = s.rounds <= 1; $('more').disabled = s.rounds >= MAX_ROUNDS;
   $('allCats').textContent = all ? 'برداشتن همه' : 'انتخاب همه';
   $('nameErr').hidden = !same; $('offline').hidden = !offline;
   const st = $('status');
-  st.className = same || have < need ? 'err' : '';
+  st.className = same || short ? 'err' : '';
   if (same) st.textContent = 'نام دو بازیکن یکی است.';
-  else if (!total) st.textContent = 'حداقل یک دسته‌بندی انتخاب کنید.';
-  else if (have < need) st.innerHTML = `${fa(s.rounds)} دور ${fa(need)} کلمه لازم دارد، ولی در این انتخاب ${fa(have)} کلمه تازه مانده. ${max ? `<button data-act="fit">${fa(max)} دور بازی کنیم</button>` : ''}${total > have ? '<button data-act="forget">برگرداندن کلمه‌های قبلی</button>' : ''}`;
+  else if (!cap) st.textContent = 'حداقل یک دسته‌بندی انتخاب کنید.';
+  else if (short) st.innerHTML = (max < cap ? `برای ${fa(s.rounds)} دور، کلمه تازه کافی نمانده.` : `هر نفر هر موضوع و سختی را یک بار برمی‌دارد؛ با این انتخاب حداکثر ${fa(max)} دور می‌شود.`)
+    + (max ? ` <button data-act="fit">${fa(max)} دور بازی کنیم</button>` : '') + (max < cap ? ' <button data-act="forget">برگرداندن کلمه‌های قبلی</button>' : '');
   else st.textContent = `${fa(need)} نوبت، ${fa(have)} کلمه آماده` + (canSave ? '' : '. این مرورگر اجازه ذخیره نمی‌دهد؛ صفحه را رفرش نکنید.');
   const old = new Set(S.seen), gone = WORDS.filter(w => old.has(w.w)).length;
   $('seen').hidden = !gone;
   $('seen').innerHTML = `${fa(gone)} کلمه قبلاً آمده و دیگر نمایش داده نمی‌شود. <button class="quiet" data-act="forget">برگرداندن همه</button>`;
-  $('start').disabled = same || have < need;
+  $('start').disabled = same || short;
 }
 function pickStatus() {
-  const P = S.game.pick, lv = S.set.level;
-  if (P.l && !matching(null, P.l).length) P.l = null;
-  if (P.c && !matching(P.c, P.l || lv).length) P.c = null;
-  document.querySelectorAll('[name=pl]').forEach(x => { x.disabled = !matching(null, +x.value).length; x.checked = +x.value === P.l });
-  document.querySelectorAll('[name=pc]').forEach(x => { x.disabled = !matching(x.value, P.l || lv).length; x.checked = x.value === P.c });
+  const P = S.game.pick, lv = S.set.level, F = free(), has = (c, l) => F.some(w => (!c || w.c === c) && (!l || w.l === l));
+  if (P.l && !has(null, P.l)) P.l = null;
+  if (P.c && !has(P.c, P.l || lv)) P.c = null;
+  document.querySelectorAll('[name=pl]').forEach(x => { x.disabled = !has(null, +x.value); x.checked = +x.value === P.l });
+  document.querySelectorAll('[name=pc]').forEach(x => { x.disabled = !has(x.value, P.l || lv); x.checked = x.value === P.c });
   $('show').disabled = !P.c || !P.l;
   $('pickNote').textContent = !P.c && !P.l ? 'سختی و موضوع را انتخاب کنید.' : !P.c ? 'موضوع را انتخاب کنید.' : !P.l ? 'سختی را انتخاب کنید.' : `فقط ${nameOf(actor())} به صفحه نگاه کند.`;
 }
@@ -610,7 +621,7 @@ let resumeAfterMenu = false;
 const ACTS = {
   more() { S.set.rounds++; save(); status() },
   less() { S.set.rounds--; save(); status() },
-  fit() { S.set.rounds = Math.floor(unused().length / 3); save(); status(); $('start').focus() },
+  fit() { S.set.rounds = maxRounds(); save(); status(); $('start').focus() },
   /* برگرداندن کلمه‌های قبلی با دو لمس، تا اتفاقی انجام نشود */
   forget(b) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'مطمئنید؟ دوباره بزنید'; return } S.seen = []; save(); status() },
   demo() { S.sound = true; save(); if (!demo.src) demo.src = makeTrack(3); demo.currentTime = 0; demo.play().catch(() => {}) },
