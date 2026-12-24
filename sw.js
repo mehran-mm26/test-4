@@ -2,7 +2,8 @@
    نسخه ذخیره‌شده فوراً نمایش داده می‌شود و اگر اینترنت باشد،
    نسخه تازه در پس‌زمینه گرفته و در باز شدن بعدی استفاده می‌شود. */
 const PREFIX = 'pantomime-', CACHE = PREFIX + 'v1', PAGE = 'index.html';
-const FILES = [PAGE, 'Vazirmatn.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const NEEDED = [PAGE, 'Vazirmatn.woff2'], EXTRA = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const FILES = [...NEEDED, ...EXTRA];
 const BASE = new URL('./', self.location).pathname;
 
 async function refresh(file) {
@@ -20,7 +21,9 @@ function fileOf(request) {
   return name === '' ? PAGE : FILES.includes(name) ? name : null;
 }
 
-self.addEventListener('install', e => e.waitUntil(Promise.all(FILES.map(refresh)).then(() => self.skipWaiting())));
+/* نبودن آیکون نباید جلوی ذخیره خود بازی را بگیرد */
+self.addEventListener('install', e => e.waitUntil(
+  Promise.all([...NEEDED.map(refresh), ...EXTRA.map(f => refresh(f).catch(() => {}))]).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
   .then(() => self.clients.claim())));
