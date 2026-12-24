@@ -9,6 +9,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="پانتومیم">
 <meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 @font-face{font-family:Vazirmatn;src:url("Vazirmatn.woff2") format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--bg:#ffffff;--ink:#141210;--soft:#efedeb;--mute:#5d5854;--line:#141210;--bad:#b3172c}
@@ -364,6 +367,7 @@ ${CATS.map(([c, n]) => `<label><input type="checkbox" name="cat" id="cat-${c}" v
 <li>دو نفر دیگر حدس می‌زنند. با حدس درست، اجراکننده و حدس‌زننده هر دو امتیاز کلمه را می‌گیرند.</li>
 <li>کلمه آسان ۱، متوسط ۲ و سخت ۳ امتیاز دارد.</li>
 <li>اگر وقت تمام شود یا کسی حدس نزند، هیچ‌کس امتیاز نمی‌گیرد.</li></ul></details>
+<p class="hint" id="offline" hidden>بازی روی این گوشی ذخیره شد و بدون اینترنت هم باز می‌شود.</p>
 <claude-share></claude-share>
 <div class="go"><p id="status" role="status"></p><button class="big" id="start" data-act="start">شروع بازی</button></div>`,
 
@@ -408,7 +412,7 @@ ${canUndo() ? undoBtn : ''}
 };
 
 /* ---------- نمایش ---------- */
-let lockUntil = 0, peekTimer, lastSec = null, overShown = false;
+let offline = false, lockUntil = 0, peekTimer, lastSec = null, overShown = false;
 function go(phase) { S.phase = phase; lockUntil = performance.now() + 450; render(); app.querySelector('h1')?.focus({preventScroll:true}); scrollTo(0, 0) }
 function render() {
   save(); clearTimeout(peekTimer); lastSec = null; overShown = S.phase === 'play' && left() <= 0;
@@ -425,7 +429,7 @@ function status() {
   $('rounds').textContent = fa(s.rounds) + ' دور';
   $('less').disabled = s.rounds <= 1; $('more').disabled = s.rounds >= MAX_ROUNDS;
   $('allCats').textContent = all ? 'برداشتن همه' : 'انتخاب همه';
-  $('nameErr').hidden = !same;
+  $('nameErr').hidden = !same; $('offline').hidden = !offline;
   const st = $('status');
   st.className = same || have < need ? 'err' : '';
   if (same) st.textContent = 'نام دو بازیکن یکی است.';
@@ -516,6 +520,11 @@ menu.addEventListener('close', () => { if (resumeAfterMenu) { resumeAfterMenu = 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); wake(S.phase === 'reveal' || S.phase === 'play') } });
 setInterval(tick, 200);
 try { render() } catch { S = fresh(); render() }
+/* ذخیره بازی برای اجرای بدون اینترنت؛ هر جا پشتیبانی نشود، بازی عادی کار می‌کند */
+try {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.ready.then(() => { offline = true; if (S.phase === 'setup') status() });
+} catch {}
 }
 </script>
 </body>
